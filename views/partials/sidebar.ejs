@@ -1,0 +1,154 @@
+<%
+  const pathStr = typeof currentPath !== 'undefined' ? currentPath : '/';
+  const isHomeActive = pathStr === '/' || pathStr.startsWith('/posts/category') || pathStr.startsWith('/posts/tag') || pathStr.startsWith('/posts/search');
+  const isLibraryActive = pathStr === '/library';
+  const isProfileActive = pathStr.startsWith('/users/profile');
+  const isStoriesActive = pathStr === '/posts';
+  const isStatsActive = pathStr === '/stats';
+%>
+<aside
+  id="m-drawer"
+  class="m-left-sidebar Drawer"
+  aria-label="Sidebar navigation"
+>
+  <div class="Drawer-scroller">
+    <nav class="Drawer-sheet m-left-sidebar-sheet" aria-label="Sidebar">
+      <!-- Drawer Close Button (shown only on mobile/tablet drawer mode) -->
+      <div class="m-drawer-mobile-head">
+        <span class="fw-bold" style="font-family: var(--m-font-serif); font-size: 1.15rem;">HK Blog</span>
+        <button
+          type="button"
+          id="m-drawer-close"
+          class="m-drawer-close-btn"
+          aria-label="Close navigation menu"
+          autofocus
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Primary Sidebar Links -->
+      <ul class="m-side-nav-list">
+        <li>
+          <a href="/" class="m-side-nav-link" <% if (isHomeActive) { %>aria-current="page"<% } %>>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="<%= isHomeActive ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z"></path>
+            </svg>
+            <span>Home</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="/library" class="m-side-nav-link" <% if (isLibraryActive) { %>aria-current="page"<% } %>>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="<%= isLibraryActive ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Library</span>
+          </a>
+        </li>
+
+        <li>
+          <a
+            href="<%= locals.isLoggedIn ? '/users/profile/' + locals.userId : '/users/login' %>"
+            class="m-side-nav-link"
+            <% if (isProfileActive) { %>aria-current="page"<% } %>
+          >
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>Profile</span>
+          </a>
+        </li>
+
+        <li>
+          <a
+            href="<%= locals.isLoggedIn ? '/posts' : '/users/login' %>"
+            class="m-side-nav-link"
+            <% if (isStoriesActive) { %>aria-current="page"<% } %>
+          >
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="13" y2="17"></line>
+            </svg>
+            <span>Stories</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="/stats" class="m-side-nav-link" <% if (isStatsActive) { %>aria-current="page"<% } %>>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>Stats</span>
+          </a>
+        </li>
+
+        <% if (locals.isAdmin) { %>
+          <li>
+            <a href="/admin" class="m-side-nav-link">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              <span>Admin</span>
+            </a>
+          </li>
+        <% } %>
+      </ul>
+
+      <hr class="m-sidebar-divider" />
+
+      <!-- Following Section (matching Medium sidebar) -->
+      <div class="m-side-following">
+        <a href="/users" class="m-side-following-heading">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Following</span>
+        </a>
+
+        <ul class="m-side-following-list">
+          <li>
+            <a href="/" class="m-side-follow-item">
+              <img src="/images/hk-logo.svg" alt="" width="22" height="22" class="m-side-follow-icon" />
+              <span class="text-truncate">HK Blog Staff</span>
+              <span class="m-online-dot" aria-hidden="true"></span>
+            </a>
+          </li>
+
+          <% if (typeof navWriters !== 'undefined' && navWriters.length > 0) { %>
+            <% navWriters.slice(0, 3).forEach(writer => { %>
+              <li>
+                <a href="/posts/search?q=<%= encodeURIComponent(writer.name) %>" class="m-side-follow-item">
+                  <%- include('avatar', { name: writer.name, avatar: writer.avatar, style: 'inline-size: 22px; block-size: 22px; font-size: 0.65rem;' }) %>
+                  <span class="text-truncate"><%= writer.name %></span>
+                </a>
+              </li>
+            <% }) %>
+          <% } %>
+        </ul>
+
+        <div class="m-side-discover-cta">
+          <a href="/users" class="m-side-discover-link">
+            <span class="m-side-plus" aria-hidden="true">+</span>
+            <span>Find writers and publications to follow.</span>
+          </a>
+          <a href="/users" class="m-side-suggestions-link">See suggestions</a>
+        </div>
+      </div>
+    </nav>
+  </div>
+</aside>

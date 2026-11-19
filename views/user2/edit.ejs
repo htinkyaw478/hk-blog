@@ -1,0 +1,104 @@
+<%- include('../partials/header') %>
+
+<main id="main-content" tabindex="-1" class="m-auth-wrap" style="max-inline-size: 500px;">
+  <div class="m-auth-card">
+    <h1 class="m-auth-title">Profile settings</h1>
+    <p class="m-auth-subtitle">Update your photo, public name, and account email address.</p>
+
+    <% if (message) { %>
+      <div class="m-alert-error" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0; margin-top:2px;">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span><%= message %></span>
+      </div>
+    <% } %>
+
+    <% if (user != null) { %>
+      <form action="/users/update/<%= user.id %>" method="POST" enctype="multipart/form-data">
+        <!-- Profile Picture Upload & Live Preview -->
+        <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+          <% if (user.avatar) { %>
+            <img
+              id="edit-avatar-preview"
+              src="/uploads/<%= user.avatar %>"
+              alt="<%= user.name %>'s profile picture"
+              class="m-author-dot m-author-avatar-img"
+              style="inline-size: 64px; block-size: 64px;"
+            />
+          <% } else { %>
+            <div
+              id="edit-avatar-preview"
+              class="m-author-dot"
+              style="inline-size: 64px; block-size: 64px; font-size: 1.45rem;"
+              aria-hidden="true"
+            >
+              <%= (user.name || 'U').charAt(0).toUpperCase() %>
+            </div>
+          <% } %>
+
+          <div class="flex-grow-1">
+            <label for="edit-avatar" class="m-label d-block mb-1">Profile picture</label>
+            <input
+              id="edit-avatar"
+              type="file"
+              name="avatar"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              class="form-control form-control-sm"
+              data-avatar-input
+              data-avatar-preview="#edit-avatar-preview"
+            />
+            <span class="m-hint d-block mt-1">JPEG, PNG, WebP, or GIF (max 5 MB).</span>
+            <% if (user.avatar) { %>
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" name="remove_avatar" value="1" id="remove-avatar-chk" />
+                <label class="form-check-label small text-muted" for="remove-avatar-chk">
+                  Remove current profile picture
+                </label>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="m-field">
+          <label for="edit-name" class="m-label">Full name</label>
+          <input
+            id="edit-name"
+            type="text"
+            name="name"
+            value="<%= user.name %>"
+            class="m-input"
+            autocomplete="name"
+            required
+          />
+        </div>
+
+        <div class="m-field">
+          <label for="edit-email" class="m-label">Email address</label>
+          <input
+            id="edit-email"
+            type="email"
+            name="email"
+            value="<%= user.email %>"
+            class="m-input"
+            autocomplete="email"
+            inputmode="email"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          />
+        </div>
+
+        <div class="d-flex gap-2 mt-3">
+          <a href="/users/profile/<%= user.id %>" class="m-btn m-btn-subtle flex-grow-1">Cancel</a>
+          <button type="submit" class="m-btn m-btn-primary flex-grow-1">Save changes</button>
+        </div>
+      </form>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

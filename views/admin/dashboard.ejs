@@ -1,0 +1,327 @@
+<%- include('layout/header') %>
+
+<!-- Feedback Alerts (Success / Error messages) -->
+<%- include('partials/alerts') %>
+
+<!-- TailPanel Page Header -->
+<div class="admin-page-head d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="admin-page-title mb-1">Welcome back, <%= locals.userName || 'Administrator' %></h1>
+    <p class="admin-page-subtitle mb-0">Editorial overview, reader engagement, user roles, and taxonomy insights.</p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <a href="/" target="_blank" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1">
+      <i class="bi bi-box-arrow-up-right"></i>
+      <span>Live Blog</span>
+    </a>
+    <a href="/posts/create" class="btn btn-primary btn-sm fw-semibold rounded-pill px-3 d-inline-flex align-items-center gap-1">
+      <i class="bi bi-pencil-square"></i>
+      <span>Write Post</span>
+    </a>
+  </div>
+</div>
+
+<!-- TailPanel Segmented Workspace Tabs -->
+<div class="admin-nav-tabs" role="tablist" aria-label="Dashboard sections">
+  <button class="admin-tab-btn active" type="button" data-admin-tab="overview">
+    <i class="bi bi-grid-1x2"></i>
+    <span>Overview</span>
+  </button>
+  <button class="admin-tab-btn" type="button" data-admin-tab="posts">
+    <i class="bi bi-file-earmark-richtext"></i>
+    <span>Articles</span>
+    <span class="admin-tab-count"><%= posts.length %></span>
+  </button>
+  <button class="admin-tab-btn" type="button" data-admin-tab="users">
+    <i class="bi bi-people"></i>
+    <span>Users &amp; Roles</span>
+    <span class="admin-tab-count"><%= users.length %></span>
+  </button>
+  <button class="admin-tab-btn" type="button" data-admin-tab="taxonomy">
+    <i class="bi bi-tags"></i>
+    <span>Categories &amp; Tags</span>
+    <span class="admin-tab-count"><%= categories.length + tags.length %></span>
+  </button>
+</div>
+
+<!-- =========================================================================
+     TAB 1: OVERVIEW PANE (TailPanel Bento Analytics)
+     ========================================================================= -->
+<div class="admin-tab-pane" id="overviewPane">
+  <!-- 4 KPI Metric Cards -->
+  <%- include('partials/stat_cards') %>
+
+  <%
+    const series = (typeof monthlySeries !== 'undefined' && monthlySeries.length)
+      ? monthlySeries
+      : [
+          { label: 'Jun', posts: 0, engagement: 0 },
+          { label: 'Jul', posts: 0, engagement: 0 },
+          { label: 'Aug', posts: 0, engagement: 0 },
+          { label: 'Sep', posts: 0, engagement: 0 },
+          { label: 'Oct', posts: 0, engagement: 0 },
+          { label: 'Nov', posts: 0, engagement: 0 }
+        ];
+    const maxPosts = Math.max(1, ...series.map(s => s.posts));
+    const maxEngage = Math.max(1, ...series.map(s => s.engagement));
+    const overviewLikes = typeof totalLikes !== 'undefined' ? totalLikes : 0;
+    const overviewComments = typeof totalComments !== 'undefined' ? totalComments : 0;
+    const totalCatPosts = Math.max(1, (categories || []).reduce((acc, c) => acc + (Number(c.post_count) || 0), 0));
+  %>
+
+  <!-- Row 2: Publishing & Engagement Chart + Category Distribution -->
+  <div class="row g-4 mb-4">
+    <div class="col-xl-8">
+      <div class="admin-card h-100 mb-0">
+        <div class="admin-card-header">
+          <div>
+            <h5 class="admin-card-title">Publishing &amp; Reader Engagement</h5>
+            <p class="admin-card-subtitle">6-month story output alongside reader likes &amp; comments</p>
+          </div>
+          <div class="d-flex align-items-center gap-3 flex-wrap small">
+            <span class="d-inline-flex align-items-center gap-1 fw-medium">
+              <span class="admin-legend-dot admin-legend-primary"></span> Articles (<%= totalPosts %>)
+            </span>
+            <span class="d-inline-flex align-items-center gap-1 fw-medium">
+              <span class="admin-legend-dot admin-legend-soft"></span> Engagement (<%= overviewLikes + overviewComments %>)
+            </span>
+          </div>
+        </div>
+        <div class="admin-card-body">
+          <div class="admin-chart-grid">
+            <% series.forEach((pt) => { %>
+              <%
+                const postPct = pt.posts > 0 ? Math.max(14, Math.round((pt.posts / maxPosts) * 100)) : 6;
+                const engagePct = pt.engagement > 0 ? Math.max(14, Math.round((pt.engagement / maxEngage) * 100)) : 6;
+              %>
+              <div class="admin-chart-col" title="<%= pt.label %>: <%= pt.posts %> articles, <%= pt.engagement %> engagement">
+                <div class="admin-chart-bars">
+                  <div class="admin-bar-track">
+                    <div class="admin-bar admin-bar-primary" style="height: <%= postPct %>%;">
+                      <span class="admin-bar-val"><%= pt.posts %></span>
+                    </div>
+                  </div>
+                  <div class="admin-bar-track">
+                    <div class="admin-bar admin-bar-secondary" style="height: <%= engagePct %>%;">
+                      <span class="admin-bar-val"><%= pt.engagement %></span>
+                    </div>
+                  </div>
+                </div>
+                <span class="admin-chart-label"><%= pt.label %></span>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <div class="admin-card h-100 mb-0">
+        <div class="admin-card-header">
+          <div>
+            <h5 class="admin-card-title">Topics Distribution</h5>
+            <p class="admin-card-subtitle">Share of stories by category</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 fw-semibold" data-admin-tab="taxonomy">
+            Edit &rarr;
+          </button>
+        </div>
+        <div class="admin-card-body">
+          <% if (categories && categories.length > 0) { %>
+            <div class="d-flex flex-column gap-3">
+              <% categories.slice(0, 5).forEach((cat, idx) => { %>
+                <% const catCount = Number(cat.post_count) || 0; %>
+                <% const sharePct = Math.round((catCount / totalCatPosts) * 100); %>
+                <div>
+                  <div class="d-flex justify-content-between align-items-center small mb-1">
+                    <span class="fw-semibold text-dark text-truncate"><%= cat.name %></span>
+                    <span class="text-muted"><%= catCount %> (<%= sharePct %>%)</span>
+                  </div>
+                  <div class="admin-progress-track">
+                    <div
+                      class="admin-progress-fill <%= idx === 0 ? 'fill-deep' : (idx === 1 ? 'fill-main' : 'fill-mid') %>"
+                      style="width: <%= Math.max(catCount > 0 ? 8 : 0, sharePct) %>%;"
+                    ></div>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div class="text-center py-4 text-muted small">No categories configured yet.</div>
+          <% } %>
+
+          <div class="admin-quick-banner mt-4">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <div>
+                <div class="fw-semibold small text-dark">Active Tags</div>
+                <small class="text-muted"><%= tags.length %> indexed topic tags</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" data-admin-tab="taxonomy">
+                Manage
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Recent Articles Table + Recent Contributors Feed -->
+  <div class="row g-4">
+    <div class="col-xl-7">
+      <div class="admin-card h-100 mb-0">
+        <div class="admin-card-header">
+          <div>
+            <h5 class="admin-card-title">Recent Published Articles</h5>
+            <p class="admin-card-subtitle">Latest editorial stories and reader reactions</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 fw-semibold" data-admin-tab="posts">
+            View All (<%= posts.length %>) &rarr;
+          </button>
+        </div>
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th>Category</th>
+                <th>Reactions</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (posts && posts.length > 0) { %>
+                <% posts.slice(0, 5).forEach(post => { %>
+                  <tr>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <% if (post.photo) { %>
+                          <img src="/uploads/<%= post.photo %>" alt="" class="post-thumb" style="width: 44px; height: 34px;" />
+                        <% } else { %>
+                          <div class="post-thumb-placeholder" style="width: 44px; height: 34px;">
+                            <i class="bi bi-file-text"></i>
+                          </div>
+                        <% } %>
+                        <div style="min-width: 0;">
+                          <a href="/posts/<%= post.id %>" target="_blank" class="fw-semibold text-dark text-decoration-none d-block text-truncate" style="max-width: 220px;">
+                            <%= post.title %>
+                          </a>
+                          <small class="text-muted">by <%= post.author || 'User #' + post.user_id %></small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <% if (post.category_name) { %>
+                        <span class="category-pill" style="font-size: 0.72rem;"><%= post.category_name %></span>
+                      <% } else { %>
+                        <span class="text-muted small">&mdash;</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <div class="d-inline-flex align-items-center gap-2 small text-muted">
+                        <span><i class="bi bi-heart text-danger me-1"></i><%= post.like_count || 0 %></span>
+                        <span><i class="bi bi-chat me-1"></i><%= post.comment_count || 0 %></span>
+                      </div>
+                    </td>
+                    <td class="text-end">
+                      <a href="/posts/edit/<%= post.id %>" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                      </a>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr>
+                  <td colspan="4" class="text-center py-4 text-muted small">No posts published yet.</td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-5">
+      <div class="admin-card h-100 mb-0">
+        <div class="admin-card-header">
+          <div>
+            <h5 class="admin-card-title">Contributors &amp; Access</h5>
+            <p class="admin-card-subtitle">Recently registered team members and authors</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 fw-semibold" data-admin-tab="users">
+            View All (<%= users.length %>) &rarr;
+          </button>
+        </div>
+        <div class="admin-card-body">
+          <% if (users && users.length > 0) { %>
+            <div class="admin-activity-list">
+              <% users.slice(0, 5).forEach(user => { %>
+                <div class="admin-activity-row">
+                  <div class="d-flex align-items-center gap-2" style="min-width: 0;">
+                    <div class="user-avatar-sm" style="overflow: hidden;">
+                      <% if (user.avatar) { %>
+                        <img src="/uploads/<%= user.avatar %>" alt="" style="width: 100%; height: 100%; object-fit: cover;" />
+                      <% } else { %>
+                        <%= (user.name ? user.name.charAt(0).toUpperCase() : 'U') %>
+                      <% } %>
+                    </div>
+                    <div style="min-width: 0;">
+                      <span class="fw-semibold text-dark small d-block text-truncate"><%= user.name %></span>
+                      <small class="text-muted d-block text-truncate"><%= user.email %></small>
+                    </div>
+                  </div>
+                  <% if (user.role === 'admin') { %>
+                    <span class="badge-role-admin" style="font-size: 0.7rem;">Admin</span>
+                  <% } else { %>
+                    <span class="badge-role-user" style="font-size: 0.7rem;">Member</span>
+                  <% } %>
+                </div>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <p class="text-center py-4 text-muted small mb-0">No users found.</p>
+          <% } %>
+
+          <div class="d-flex gap-2 mt-3 pt-3 border-top">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1 fw-semibold" data-admin-tab="posts">
+              Moderate Posts
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill flex-grow-1 fw-semibold" data-admin-tab="users">
+              Manage Roles
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     TAB 2: POSTS MODERATION PANE
+     ========================================================================= -->
+<div class="admin-tab-pane d-none" id="postsPane">
+  <%- include('partials/posts_table') %>
+</div>
+
+<!-- =========================================================================
+     TAB 3: USERS & PERMISSIONS PANE
+     ========================================================================= -->
+<div class="admin-tab-pane d-none" id="usersPane">
+  <%- include('partials/users_table') %>
+</div>
+
+<!-- =========================================================================
+     TAB 4: TAXONOMY (CATEGORIES & TAGS) PANE
+     ========================================================================= -->
+<div class="admin-tab-pane d-none" id="taxonomyPane">
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <%- include('partials/categories_manager') %>
+    </div>
+    <div class="col-lg-6">
+      <%- include('partials/tags_manager') %>
+    </div>
+  </div>
+</div>
+
+<%- include('layout/footer') %>

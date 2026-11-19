@@ -1,0 +1,238 @@
+<%- include('../partials/header') %>
+
+<main id="main-content" tabindex="-1" class="m-editor-shell">
+  <form action="/posts/create" method="POST" enctype="multipart/form-data" id="postForm">
+    <input type="hidden" value="<%= userId %>" name="user_id" />
+
+    <!-- Minimal Medium Editor Top Bar -->
+    <div class="m-editor-topbar">
+      <div>
+        <h1 class="h6 fw-semibold mb-0 text-muted">
+          Draft by <span class="text-dark"><%= locals.userName || 'Author' %></span>
+        </h1>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <a href="/posts" class="m-btn m-btn-subtle m-btn-sm">Cancel</a>
+        <button type="submit" class="m-btn m-btn-primary m-btn-sm" id="submitBtn">
+          Publish
+        </button>
+      </div>
+    </div>
+
+    <!-- Borderless Serif Title -->
+    <div>
+      <label for="title" class="visually-hidden">Story title</label>
+      <input
+        type="text"
+        class="m-editor-title-input"
+        id="title"
+        name="title"
+        placeholder="Title"
+        required
+        autofocus
+      />
+    </div>
+
+    <!-- Story Settings (Category, Cover Image, Tags) -->
+    <details class="m-editor-meta-panel" open>
+      <summary class="fw-semibold small text-dark" style="cursor: pointer;">
+        Story details (topic, tags &amp; cover image)
+      </summary>
+
+      <div class="row g-3 mt-2">
+        <div class="col-md-6">
+          <label for="category_id" class="m-label mb-1">Topic / Category</label>
+          <select name="category_id" id="category_id" class="m-select">
+            <option value="">-- Choose a topic --</option>
+            <% if (typeof categories !== 'undefined' && categories.length > 0) { %>
+              <% categories.forEach(cat => { %>
+                <option value="<%= cat.id %>"><%= cat.name %></option>
+              <% }) %>
+            <% } %>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label for="photo" class="m-label mb-1">Preview Cover Image</label>
+          <input
+            type="file"
+            class="form-control"
+            style="min-block-size: 48px; padding-block: 0.65rem;"
+            id="photo"
+            name="photo"
+            accept="image/*"
+          />
+          <div id="coverPreviewWrap" class="mt-2 d-none">
+            <img id="coverPreviewImg" src="" alt="Cover preview" class="rounded" style="max-height: 110px; object-fit: cover;" />
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label for="tags" class="m-label mb-1">Add tags (up to 5, comma-separated)</label>
+          <input
+            type="text"
+            class="m-input"
+            id="tags"
+            name="tags"
+            placeholder="Add a topic (e.g. Technology, Design, JavaScript)"
+          />
+          <% if (typeof allTags !== 'undefined' && allTags.length > 0) { %>
+            <div class="m-tag-cloud mt-2">
+              <% allTags.slice(0, 10).forEach(tag => { %>
+                <button
+                  type="button"
+                  class="m-pill border-0 tag-pill"
+                  style="cursor: pointer;"
+                  data-tag="<%= tag.name %>"
+                >
+                  + <%= tag.name %>
+                </button>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </details>
+
+    <!-- Medium-Style Quill Editor Surface -->
+    <div class="m-quill-surface">
+      <div id="editor-container"></div>
+      <input type="hidden" name="content" id="content" required />
+    </div>
+  </form>
+</main>
+
+<!-- QuillJS Script & Initialization -->
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+<script>
+  const quill = new Quill("#editor-container", {
+    theme: "snow",
+    placeholder: "Tell your story…",
+    modules: {
+      toolbar: {
+        container: [
+          [{ header: [1, 2, 3, false] }],
+          ["bold", "italic", "underline", "strike"],
+          [{ list: "ordered" }, { list: "bullet" }],
+          ["blockquote", "code-block"],
+          ["link", "image"],
+          ["clean"]
+        ],
+        handlers: {
+          image: quillImageHandler
+        }
+      }
+    }
+  });
+
+  async function uploadAndInsertImage(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    try {
+      const res = await fetch("/posts/upload-image", {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+      if (data && data.url) {
+        const range = quill.getSelection(true) || { index: quill.getLength() };
+        quill.insertEmbed(range.index, "image", data.url);
+        quill.setSelection(range.index + 1);
+      } else {
+        alert("Image upload failed: " + (data.error || "Unknown error"));
+      }
+    } catch (err) {
+      console.error("Upload error:", err);
+      alert("Failed to upload image.");
+    }
+  }
+
+  function quillImageHandler() {
+    const input = document.createElement("input");
+    input.setAttribute("type", "file");
+    input.setAttribute("accept", "image/*");
+    input.click();
+
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (file) await uploadAndInsertImage(file);
+    };
+  }
+
+  quill.root.addEventListener("paste", async (e) => {
+    const clipboardData = e.clipboardData || window.clipboardData;
+    if (!clipboardData || !clipboardData.items) return;
+
+    for (let i = 0; i < clipboardData.items.length; i++) {
+      const item = clipboardData.items[i];
+      if (item.type && item.type.indexOf("image") !== -1) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (file) await uploadAndInsertImage(file);
+      }
+    }
+  });
+
+  quill.root.addEventListener("drop", async (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith("image/")) {
+        e.preventDefault();
+        await uploadAndInsertImage(file);
+      }
+    }
+  });
+
+  // Live Cover Image Preview
+  const photoInput = document.getElementById("photo");
+  const previewWrap = document.getElementById("coverPreviewWrap");
+  const previewImg = document.getElementById("coverPreviewImg");
+  if (photoInput && previewWrap && previewImg) {
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        previewImg.src = URL.createObjectURL(file);
+        previewWrap.classList.remove("d-none");
+      } else {
+        previewWrap.classList.add("d-none");
+      }
+    });
+  }
+
+  // Tag pill quick click to insert
+  document.querySelectorAll(".tag-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tagInput = document.getElementById("tags");
+      const tagName = btn.getAttribute("data-tag");
+      const currentTags = tagInput.value
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+      if (!currentTags.includes(tagName)) {
+        currentTags.push(tagName);
+        tagInput.value = currentTags.join(", ");
+      }
+    });
+  });
+
+  // Sync Quill content & prevent double-submit
+  document.getElementById("postForm").addEventListener("submit", function (e) {
+    const html = quill.root.innerHTML;
+    if (quill.getText().trim().length === 0 && !html.includes("<img")) {
+      e.preventDefault();
+      alert("Please write your story before publishing.");
+      return;
+    }
+    document.getElementById("content").value = html;
+    const submitBtn = document.getElementById("submitBtn");
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Publishing…";
+    }
+  });
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,94 @@
+<div class="row g-3 mb-4">
+  <!-- KPI 1: Published Articles -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card" role="button" tabindex="0" data-admin-tab="posts">
+      <div class="stat-card-header">
+        <div>
+          <span class="stat-card-title">Published Articles</span>
+          <div class="stat-card-value mt-1"><%= totalPosts %></div>
+        </div>
+        <div class="stat-icon-box stat-icon-primary">
+          <i class="bi bi-file-earmark-richtext"></i>
+        </div>
+      </div>
+      <div class="stat-card-footer">
+        <span class="stat-trend-chip">
+          <i class="bi bi-image"></i>
+          <%= typeof mediaPostsCount !== 'undefined' ? mediaPostsCount : 0 %> with cover
+        </span>
+        <span class="stat-link-cue">Review <i class="bi bi-arrow-right-short"></i></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI 2: Reader Engagement (Likes + Comments) -->
+  <div class="col-sm-6 col-xl-3">
+    <%
+      const kpiLikes = typeof totalLikes !== 'undefined' ? totalLikes : 0;
+      const kpiComments = typeof totalComments !== 'undefined' ? totalComments : 0;
+      const kpiEngagement = kpiLikes + kpiComments;
+    %>
+    <div class="stat-card" role="button" tabindex="0" data-admin-tab="posts">
+      <div class="stat-card-header">
+        <div>
+          <span class="stat-card-title">Reader Engagement</span>
+          <div class="stat-card-value mt-1"><%= kpiEngagement %></div>
+        </div>
+        <div class="stat-icon-box stat-icon-info">
+          <i class="bi bi-heart-pulse"></i>
+        </div>
+      </div>
+      <div class="stat-card-footer">
+        <span class="stat-trend-chip">
+          <i class="bi bi-heart"></i>
+          <%= kpiLikes %> likes &middot; <%= kpiComments %> replies
+        </span>
+        <span class="stat-link-cue">Details <i class="bi bi-arrow-right-short"></i></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI 3: Registered Users -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card" role="button" tabindex="0" data-admin-tab="users">
+      <div class="stat-card-header">
+        <div>
+          <span class="stat-card-title">Registered Users</span>
+          <div class="stat-card-value mt-1"><%= totalUsers %></div>
+        </div>
+        <div class="stat-icon-box stat-icon-success">
+          <i class="bi bi-people"></i>
+        </div>
+      </div>
+      <div class="stat-card-footer">
+        <span class="stat-trend-chip">
+          <i class="bi bi-shield-check"></i>
+          <%= typeof adminCount !== 'undefined' ? adminCount : 1 %> admins &middot; <%= typeof regularUserCount !== 'undefined' ? regularUserCount : 0 %> members
+        </span>
+        <span class="stat-link-cue">Manage <i class="bi bi-arrow-right-short"></i></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI 4: Taxonomy (Categories & Tags) -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card" role="button" tabindex="0" data-admin-tab="taxonomy">
+      <div class="stat-card-header">
+        <div>
+          <span class="stat-card-title">Taxonomy &amp; Topics</span>
+          <div class="stat-card-value mt-1"><%= totalCategories + totalTags %></div>
+        </div>
+        <div class="stat-icon-box stat-icon-warning">
+          <i class="bi bi-tags"></i>
+        </div>
+      </div>
+      <div class="stat-card-footer">
+        <span class="stat-trend-chip">
+          <i class="bi bi-folder2"></i>
+          <%= totalCategories %> categories &middot; <%= totalTags %> tags
+        </span>
+        <span class="stat-link-cue">Organize <i class="bi bi-arrow-right-short"></i></span>
+      </div>
+    </div>
+  </div>
+</div>

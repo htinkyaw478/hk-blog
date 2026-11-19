@@ -1,0 +1,114 @@
+/* ==========================================================================
+   Shared Color-Scheme Mapping & Theme Toggle Control
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    scrollbar-color: light-dark(#90CAF9, #335175) light-dark(#E3F2FD, #0d1520);
+  }
+}
+
+/* Sun / Moon Toggle Button */
+.m-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 38px;
+  min-block-size: 38px;
+  padding: 0.45rem;
+  border-radius: 999px;
+  border: 1px solid #90CAF9;
+  background-color: transparent;
+  color: #333333;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.m-theme-toggle:hover {
+  background-color: #E3F2FD;
+  color: #0D47A1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .m-theme-toggle {
+    border-color: #335175;
+    color: #b5c7db;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .m-theme-toggle:hover {
+    background-color: #192a40;
+    color: #90CAF9;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .m-theme-toggle {
+  border-color: #335175;
+  color: #b5c7db;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .m-theme-toggle:hover {
+  background-color: #192a40;
+  color: #90CAF9;
+}
+
+@supports (color: light-dark(white, black)) {
+  .m-theme-toggle {
+    border-color: light-dark(#90CAF9, #335175);
+    color: light-dark(#333333, #b5c7db);
+  }
+  .m-theme-toggle:hover {
+    background-color: light-dark(#E3F2FD, #192a40);
+    color: light-dark(#0D47A1, #90CAF9);
+  }
+}
+
+.m-theme-toggle:focus-visible {
+  outline: 2px solid light-dark(#2196F3, #90CAF9);
+  outline-offset: 2px;
+}
+
+/* Branching for Sun vs Moon icon (CSS-driven, zero JS flicker) */
+.m-theme-toggle .theme-opt-light {
+  display: none;
+}
+
+.m-theme-toggle .theme-opt-dark {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .m-theme-toggle .theme-opt-dark {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .m-theme-toggle .theme-opt-light {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .m-theme-toggle .theme-opt-dark {
+  display: none;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .m-theme-toggle .theme-opt-light {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-theme-toggle {
+    transition: none;
+  }
+}

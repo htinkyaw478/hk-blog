@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+
+<main id="main-content" tabindex="-1" class="m-main-shell" style="max-inline-size: 860px;">
+  <div class="pb-3 mb-4 border-bottom">
+    <h1 class="h2 fw-bold mb-1" style="font-family: var(--m-font-serif);">Writers &amp; Members</h1>
+    <p class="text-muted small mb-0">Community directory</p>
+  </div>
+
+  <% if (!users || users.length === 0) { %>
+    <p class="text-muted">No members found.</p>
+  <% } else { %>
+    <ul class="list-unstyled m-article-list">
+      <% users.forEach(user => { %>
+        <li class="m-article-row d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <%- include('../partials/avatar', { name: user.name || 'U', avatar: user.avatar, sizeClass: 'm-author-dot-lg' }) %>
+            <div>
+              <div class="fw-bold"><%= user.name %></div>
+              <div class="small text-muted"><%= user.email %></div>
+            </div>
+          </div>
+
+          <div class="m-meta-actions">
+            <a href="/users/edit/<%= user.id %>" class="m-icon-action">Edit</a>
+            <form action="/users/delete/<%= user.id %>" method="POST" style="display: inline;">
+              <button
+                type="submit"
+                class="m-icon-action m-icon-action-danger"
+                data-confirm-delete
+                data-confirm-title="Delete member?"
+                data-confirm-message="Are you sure you want to delete <%= user.name %>?"
+              >
+                Delete
+              </button>
+            </form>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

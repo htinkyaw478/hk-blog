@@ -1,0 +1,255 @@
+<%- include('partials/header') %>
+
+<%
+  const isHomeUnfiltered =
+    (typeof activeCategoryId === 'undefined' || !activeCategoryId) &&
+    (typeof activeTagId === 'undefined' || !activeTagId) &&
+    (typeof isSearchPage === 'undefined' || !isSearchPage);
+  const showGuestHero = !locals.isLoggedIn && isHomeUnfiltered && (typeof currentPage === 'undefined' || currentPage === 1);
+%>
+
+<% if (showGuestHero) { %>
+  <section class="m-hero" aria-label="Welcome">
+    <div class="m-hero-inner">
+      <div>
+        <h1 class="m-hero-title">Human stories &amp; ideas</h1>
+        <p class="m-hero-subtitle">A place to read, write, and deepen your understanding.</p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="#main-content" class="m-btn m-btn-primary px-4 py-2">Start reading</a>
+          <a href="/users/register" class="m-btn m-btn-outline px-4 py-2">Start writing</a>
+        </div>
+      </div>
+      <div class="m-hero-art" aria-hidden="true">
+        <svg width="260" height="220" viewBox="0 0 260 220" fill="none">
+          <circle cx="130" cy="110" r="95" stroke="#90CAF9" stroke-width="1.75" stroke-dasharray="6 6" />
+          <circle cx="130" cy="110" r="62" fill="#2196F3" fill-opacity="0.14" stroke="#2196F3" stroke-width="1.75" />
+          <path d="M92 142L122 82L152 142H92Z" fill="#0D47A1" />
+          <circle cx="164" cy="92" r="22" fill="#2196F3" />
+          <line x1="60" y1="175" x2="200" y2="175" stroke="#0D47A1" stroke-width="1.75" stroke-linecap="round" />
+        </svg>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<main id="main-content" tabindex="-1" class="m-main-shell">
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="m-alert-error" role="alert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0; margin-top:2px;">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span><%= error %></span>
+    </div>
+  <% } %>
+
+  <div class="m-feed-grid">
+    <!-- Left Column: Topic Tabs + Editorial Feed -->
+    <div>
+      <% if (!showGuestHero) { %>
+        <% if (typeof activeTopicName !== 'undefined' && activeTopicName) { %>
+          <div class="m-feed-heading-bar">
+            <h1><%= typeof activeTagId !== 'undefined' && activeTagId ? '#' + activeTopicName : activeTopicName %></h1>
+            <% if (typeof activeTopicDescription !== 'undefined' && activeTopicDescription) { %>
+              <p class="text-muted mb-0"><%= activeTopicDescription %></p>
+            <% } else if (typeof isSearchPage !== 'undefined' && isSearchPage) { %>
+              <p class="text-muted mb-0">Matching stories across titles, authors, and topics</p>
+            <% } %>
+          </div>
+        <% } else { %>
+          <h1 class="visually-hidden">Latest stories</h1>
+        <% } %>
+      <% } %>
+
+      <!-- Horizontal Topic Bar -->
+      <nav class="m-topic-tabs" aria-label="Topics">
+        <a
+          href="/"
+          class="m-topic-tab"
+          <% if (isHomeUnfiltered) { %>aria-current="page"<% } %>
+        >
+          For you
+        </a>
+        <% if (typeof navCategories !== 'undefined' && navCategories.length > 0) { %>
+          <% navCategories.forEach(cat => { %>
+            <a
+              href="/posts/category/<%= cat.id %>"
+              class="m-topic-tab"
+              <% if (typeof activeCategoryId !== 'undefined' && Number(activeCategoryId) === Number(cat.id)) { %>aria-current="page"<% } %>
+            >
+              <%= cat.name %>
+            </a>
+          <% }) %>
+        <% } %>
+      </nav>
+
+      <!-- Stories List -->
+      <% if (posts && posts.length > 0) { %>
+        <div class="m-article-list">
+          <% posts.forEach((post, idx) => { %>
+            <article class="m-article-row">
+              <!-- Author Meta Header -->
+              <div class="m-article-author-line">
+                <%- include('partials/avatar', { name: post.author || 'U', avatar: post.author_avatar }) %>
+                <span class="fw-medium"><%= post.author || 'Member #' + post.user_id %></span>
+                <% if (post.category_name) { %>
+                  <span class="m-in-label">in</span>
+                  <a href="/posts/category/<%= post.category_id %>" class="m-category-inline">
+                    <%= post.category_name %>
+                  </a>
+                <% } %>
+                <span class="m-in-label" aria-hidden="true">&middot;</span>
+                <time class="m-in-label" datetime="<%= post.create_time || post.created_at || '' %>">
+                  <%= formatMediumDate(post.create_time || post.created_at) %>
+                </time>
+              </div>
+
+              <!-- Title, Excerpt & Thumbnail -->
+              <div class="m-article-body-grid">
+                <div>
+                  <h2 class="m-article-title">
+                    <a href="/posts/<%= post.id %>"><%= post.title %></a>
+                  </h2>
+                  <p class="m-article-excerpt"><%= getExcerpt(post.content, 160) %></p>
+
+                  <div class="m-article-meta-row">
+                    <div class="m-meta-left">
+                      <% if (post.tags && post.tags.length > 0) { %>
+                        <a href="/posts/tag/<%= post.tags[0].id || post.tags[0].tag_id %>" class="m-pill">
+                          <%= post.tags[0].name || post.tags[0].tag_name %>
+                        </a>
+                      <% } %>
+                      <span><%= calcReadTime(post.content) %> min read</span>
+                      <%- include('partials/post_stats', { post }) %>
+                    </div>
+
+                    <% if (locals.isLoggedIn && (locals.isAdmin || locals.userId === post.user_id)) { %>
+                      <div class="m-meta-actions">
+                        <a href="/posts/edit/<%= post.id %>" class="m-icon-action" aria-label="Edit <%= post.title %>">
+                          Edit
+                        </a>
+                        <form action="/posts/delete/<%= post.id %>" method="POST" style="display: inline;">
+                          <button
+                            type="submit"
+                            class="m-icon-action m-icon-action-danger"
+                            data-confirm-delete
+                            data-confirm-title="Delete story?"
+                            data-confirm-message="This will permanently remove &ldquo;<%= post.title %>&rdquo;."
+                            aria-label="Delete <%= post.title %>"
+                          >
+                            Delete
+                          </button>
+                        </form>
+                      </div>
+                    <% } %>
+                  </div>
+                </div>
+
+                <% if (post.photo) { %>
+                  <a href="/posts/<%= post.id %>" class="m-article-thumb-link" tabindex="-1" aria-hidden="true">
+                    <img
+                      src="/uploads/<%= post.photo %>"
+                      alt=""
+                      class="m-article-thumb"
+                      width="160"
+                      height="107"
+                      loading="<%= idx < 2 ? 'eager' : 'lazy' %>"
+                    />
+                  </a>
+                <% } %>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+
+        <!-- Pagination -->
+        <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
+          <nav aria-label="Pagination">
+            <ul class="m-pagination">
+              <% for (let i = 1; i <= totalPages; i++) { %>
+                <% const isActivePage = typeof currentPage !== 'undefined' && i === Number(currentPage); %>
+                <li>
+                  <a
+                    class="m-page-link"
+                    href="<%= (typeof baseUrl !== 'undefined' ? baseUrl : '/') %><%= (typeof baseUrl !== 'undefined' && baseUrl.includes('?')) ? '&' : '?' %>page=<%= i %>"
+                    aria-label="Page <%= i %>"
+                    <% if (isActivePage) { %>aria-current="page"<% } %>
+                  >
+                    <%= i %>
+                  </a>
+                </li>
+              <% } %>
+            </ul>
+          </nav>
+        <% } %>
+      <% } else { %>
+        <div class="py-5 text-center">
+          <h2 class="h4 fw-bold mb-2">No stories found</h2>
+          <p class="text-muted mb-4">There are no stories matching this view yet.</p>
+          <% if (locals.isLoggedIn) { %>
+            <a href="/posts/create" class="m-btn m-btn-primary">Write the first story</a>
+          <% } else { %>
+            <a href="/" class="m-btn m-btn-subtle">Back to home feed</a>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Right Discovery Sidebar -->
+    <aside class="m-sidebar" aria-label="Discovery">
+      <% if (typeof staffPicks !== 'undefined' && staffPicks.length > 0) { %>
+        <section class="m-sidebar-section">
+          <h2 class="m-sidebar-title">Staff Picks</h2>
+          <% staffPicks.forEach(pick => { %>
+            <div class="m-pick-item">
+              <div class="m-pick-author">
+                <%- include('partials/avatar', { name: pick.author || 'U', avatar: pick.author_avatar, style: 'inline-size: 18px; block-size: 18px; font-size: 0.62rem;' }) %>
+                <span><%= pick.author || 'Member #' + pick.user_id %></span>
+              </div>
+              <h3 class="m-pick-title">
+                <a href="/posts/<%= pick.id %>"><%= pick.title %></a>
+              </h3>
+            </div>
+          <% }) %>
+        </section>
+      <% } %>
+
+      <% if (typeof navTags !== 'undefined' && navTags.length > 0) { %>
+        <section class="m-sidebar-section">
+          <h2 class="m-sidebar-title">Recommended topics</h2>
+          <div class="m-tag-cloud">
+            <% navTags.slice(0, 12).forEach(tag => { %>
+              <a
+                href="/posts/tag/<%= tag.id %>"
+                class="m-pill"
+                <% if (typeof activeTagId !== 'undefined' && Number(activeTagId) === Number(tag.id)) { %>aria-current="page"<% } %>
+              >
+                <%= tag.name %>
+              </a>
+            <% }) %>
+          </div>
+        </section>
+      <% } %>
+
+      <section class="m-sidebar-section p-3 rounded-3" style="background-color: var(--m-bg-subtle); border: 1px solid var(--m-border);">
+        <h2 class="m-sidebar-title mb-2">Writing on HK Blog</h2>
+        <p class="small text-muted mb-3">Share your perspective, engineering notes, and ideas with the community.</p>
+        <a href="<%= locals.isLoggedIn ? '/posts/create' : '/users/register' %>" class="m-btn m-btn-primary m-btn-sm">
+          Start writing
+        </a>
+      </section>
+
+      <div class="m-sidebar-footer">
+        <a href="/">Home</a>
+        <a href="/posts/create">Write</a>
+        <% if (locals.isAdmin) { %>
+          <a href="/admin">Admin</a>
+        <% } %>
+        <a href="/posts/search?q=">Explore</a>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<%- include('partials/footer') %>

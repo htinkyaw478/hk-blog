@@ -1,0 +1,147 @@
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div>
+      <h5 class="admin-card-title">
+        <i class="bi bi-people-fill text-primary"></i>
+        <span>User Accounts & Access Control (<span id="usersCountDisplay"><%= users.length %></span>)</span>
+      </h5>
+      <p class="admin-card-subtitle">Manage system roles, permissions, administrative privileges, and accounts</p>
+    </div>
+
+    <!-- Toolbar: Search & Filters -->
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <!-- Search -->
+      <div class="admin-search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="userSearchInput" class="form-control form-control-sm" placeholder="Search users..." />
+      </div>
+
+      <!-- Role Filter -->
+      <select id="userRoleFilter" class="form-select form-select-sm" style="width: 140px;">
+        <option value="all">All Roles</option>
+        <option value="admin">Admins Only</option>
+        <option value="user">Users Only</option>
+      </select>
+
+      <!-- Add User Shortcut -->
+      <a href="/users/register" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 rounded-3">
+        <i class="bi bi-person-plus"></i>
+        <span>Add User</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="admin-table-wrapper">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th style="width: 70px;">#ID</th>
+          <th>User Profile</th>
+          <th>Email Address</th>
+          <th>Role Status</th>
+          <th>Modify Role</th>
+          <th>Joined Date</th>
+          <th class="text-end" style="width: 130px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="usersTableBody">
+        <% if (users && users.length > 0) { %>
+          <% users.forEach(user => { %>
+            <tr data-user-row data-user-role="<%= user.role %>">
+              <td class="text-muted fw-bold">#<%= user.id %></td>
+              <td>
+                <div class="user-cell">
+                  <div class="user-avatar-sm" style="overflow: hidden;">
+                    <% if (user.avatar) { %>
+                      <img src="/uploads/<%= user.avatar %>" alt="" style="width: 100%; height: 100%; object-fit: cover;" />
+                    <% } else { %>
+                      <%= (user.name ? user.name.charAt(0).toUpperCase() : 'U') %>
+                    <% } %>
+                  </div>
+                  <div>
+                    <span class="fw-bold d-block text-dark"><%= user.name %></span>
+                    <% if (locals.userId === user.id) { %>
+                      <span class="badge bg-primary text-white" style="font-size: 0.65rem;">Active Session (You)</span>
+                    <% } %>
+                  </div>
+                </div>
+              </td>
+              <td class="text-muted"><%= user.email %></td>
+              <td>
+                <% if (user.role === 'admin') { %>
+                  <span class="badge-role-admin">
+                    <i class="bi bi-shield-fill-check"></i> Admin
+                  </span>
+                <% } else { %>
+                  <span class="badge-role-user">
+                    <i class="bi bi-person"></i> Member
+                  </span>
+                <% } %>
+              </td>
+              <td>
+                <!-- Role Switcher Form -->
+                <form
+                  action="/admin/users/role/<%= user.id %>"
+                  method="POST"
+                  class="d-inline-flex align-items-center"
+                >
+                  <select
+                    name="role"
+                    class="form-select form-select-sm"
+                    style="width: 110px;"
+                    onchange="this.form.submit()"
+                    <% if (locals.userId === user.id) { %>disabled title="Cannot demote yourself"<% } %>
+                  >
+                    <option value="user" <%= user.role === 'user' ? 'selected' : '' %>>Member</option>
+                    <option value="admin" <%= user.role === 'admin' ? 'selected' : '' %>>Admin</option>
+                  </select>
+                </form>
+              </td>
+              <td class="text-muted small">
+                <%= user.create_time ? new Date(user.create_time).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'N/A' %>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a href="/users/edit/<%= user.id %>" class="btn btn-outline-warning" title="Edit User Profile">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <% if (locals.userId === user.id) { %>
+                    <button class="btn btn-outline-secondary" disabled title="Cannot delete your active account">
+                      <i class="bi bi-lock-fill"></i>
+                    </button>
+                  <% } else { %>
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger btn-delete-trigger"
+                      data-action="/admin/users/delete/<%= user.id %>"
+                      data-title="Delete User Account"
+                      data-message="Are you sure you want to permanently delete user &lt;strong&gt;&quot;<%= user.name %>&quot; (&lt;%= user.email %&gt;)&lt;/strong&gt;? Their posts and profile will be affected."
+                      data-button-text="Delete Account"
+                      title="Delete User"
+                    >
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              <i class="bi bi-people fs-1 text-secondary opacity-50 d-block mb-2"></i>
+              No user accounts found.
+            </td>
+          </tr>
+        <% } %>
+
+        <!-- No search results row -->
+        <tr id="userSearchNoResults" style="display: none;">
+          <td colspan="7" class="text-center py-4 text-muted">
+            <i class="bi bi-search me-1"></i> No users match your search query.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

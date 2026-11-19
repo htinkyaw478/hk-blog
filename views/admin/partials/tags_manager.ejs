@@ -1,0 +1,64 @@
+<div class="admin-card h-100">
+  <div class="admin-card-header">
+    <div>
+      <h5 class="admin-card-title">
+        <i class="bi bi-tag-fill text-warning"></i>
+        <span>Tags & Keywords (<%= tags.length %>)</span>
+      </h5>
+      <p class="admin-card-subtitle">Manage discovery tags attached across blog posts</p>
+    </div>
+  </div>
+
+  <div class="admin-card-body pb-0">
+    <!-- Add Tag Form -->
+    <form action="/admin/tags/create" method="POST" class="p-3 bg-light rounded-3 mb-4 border">
+      <h6 class="fw-bold text-dark small mb-2 d-flex align-items-center gap-1">
+        <i class="bi bi-plus-circle text-primary"></i>
+        Register New Tag
+      </h6>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white">#</span>
+        <input
+          type="text"
+          name="name"
+          class="form-control"
+          placeholder="Tag name (e.g. JavaScript, AI, Backend)"
+          required
+        />
+        <button class="btn btn-primary fw-semibold px-3" type="submit">
+          Save Tag
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tag Cloud / List -->
+  <div class="p-3 pt-0" style="max-height: 380px; overflow-y: auto;">
+    <% if (tags && tags.length > 0) { %>
+      <div class="d-flex flex-wrap gap-2">
+        <% tags.forEach(tag => { %>
+          <div class="tag-interactive-chip">
+            <span class="fw-semibold text-secondary">#<%= tag.name %></span>
+            <span class="tag-count"><%= tag.post_count || 0 %></span>
+            <button
+              type="button"
+              class="btn-close btn-delete-trigger"
+              style="font-size: 0.65rem;"
+              aria-label="Delete Tag"
+              data-action="/admin/tags/delete/<%= tag.id %>"
+              data-title="Delete Tag"
+              data-message="Are you sure you want to remove tag &lt;strong&gt;#<%= tag.name %>&lt;/strong&gt;? It will be unlinked from existing posts."
+              data-button-text="Delete Tag"
+              title="Delete Tag"
+            ></button>
+          </div>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="text-center py-5 text-muted small">
+        <i class="bi bi-tags fs-2 text-secondary opacity-50 d-block mb-2"></i>
+        No tags registered yet.
+      </div>
+    <% } %>
+  </div>
+</div>

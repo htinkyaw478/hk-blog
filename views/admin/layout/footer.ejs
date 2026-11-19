@@ -1,0 +1,29 @@
+      </main>
+
+      <!-- Admin Footer Bar -->
+      <footer class="admin-footer">
+        <div>
+          <span>&copy; <%= new Date().getFullYear() %> <strong>HK Blog</strong></span>
+          <span class="mx-2 text-muted">&bull;</span>
+          <span class="text-muted">Editorial Publishing &amp; Administration Engine</span>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <a href="/admin">Console</a>
+          <a href="/posts/create">New Post</a>
+          <a href="/" target="_blank">Public Home</a>
+        </div>
+      </footer>
+    </div><!-- /.admin-main -->
+  </div><!-- /.admin-wrapper -->
+
+  <!-- Universal Confirmation Modal -->
+  <%- include('../partials/confirm_modal') %>
+
+  <!-- Bootstrap 5.3 Bundle with Popper -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Production Admin Interactive JS -->
+  <script src="/js/theme.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

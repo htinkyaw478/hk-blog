@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch (_e) {}
+  </script>
+  <title><%= typeof title !== 'undefined' && title ? `${title} — HK Blog` : 'HK Blog — Stories, reading & ideas.' %></title>
+  <link rel="icon" type="image/svg+xml" href="/images/hk-logo.svg" />
+
+  <!-- Google Fonts: DM Serif Display (Titles) & DM Sans (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 Utilities & QuillJS CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" />
+
+  <!-- Medium Editorial Design System -->
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/css/medium.css" />
+</head>
+<body class="medium-body">
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+
+  <header class="m-header">
+    <div class="m-header-inner">
+      <div class="m-header-left">
+        <% if (typeof hideSidebar === 'undefined' || !hideSidebar) { %>
+          <button
+            type="button"
+            id="m-sidebar-toggle"
+            class="m-sidebar-toggle-btn"
+            aria-label="Toggle navigation menu"
+            aria-expanded="true"
+            aria-controls="m-drawer"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        <% } %>
+
+        <!-- Brand Logo -->
+        <a class="m-brand" href="/" aria-label="HK Blog Home">
+          <img src="/images/hk-logo.svg" alt="" width="32" height="32" style="border-radius: 8px; display: block;" />
+          <span class="m-brand-wordmark"><span class="m-brand-hk">HK</span><span class="m-brand-sub">Blog</span></span>
+        </a>
+
+        <!-- Pill Search -->
+        <search class="m-search">
+          <form action="/posts/search" method="GET" class="m-search-form">
+            <span class="m-search-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <label for="header-search-input" class="visually-hidden">Search stories</label>
+            <input
+              id="header-search-input"
+              type="search"
+              name="q"
+              class="m-search-input"
+              value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>"
+              placeholder="Search"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+          </form>
+        </search>
+      </div>
+
+      <nav class="m-nav-actions" aria-label="Primary">
+        <!-- Theme Toggle (Light / Dark Mode) -->
+        <%- include('theme_toggle') %>
+
+        <% if (!isLoggedIn) { %>
+          <a class="m-nav-link m-hide-sm" href="/posts/create">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span>Write</span>
+          </a>
+          <a class="m-nav-link" href="/users/login" <% if (typeof currentPath !== 'undefined' && currentPath === '/users/login') { %>aria-current="page"<% } %>>Sign in</a>
+          <a class="m-btn m-btn-dark m-btn-sm" href="/users/register">Get started</a>
+        <% } else { %>
+          <a class="m-nav-link" href="/posts/create" <% if (typeof currentPath !== 'undefined' && currentPath === '/posts/create') { %>aria-current="page"<% } %>>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span class="m-hide-sm">Write</span>
+          </a>
+
+          <a class="m-nav-link m-hide-sm" href="/posts" <% if (typeof currentPath !== 'undefined' && currentPath === '/posts') { %>aria-current="page"<% } %>>
+            Stories
+          </a>
+
+          <% if (locals.isAdmin) { %>
+            <a class="m-pill" href="/admin" title="Open Admin Console">Admin</a>
+          <% } %>
+
+          <!-- User Account Native Popover Trigger -->
+          <button
+            type="button"
+            class="m-avatar-btn"
+            popovertarget="user-account-menu"
+            popovertargetaction="toggle"
+            aria-label="Account menu for <%= userName || 'User' %>"
+            aria-controls="user-account-menu"
+          >
+            <% if (locals.userAvatar) { %>
+              <img src="/uploads/<%= locals.userAvatar %>" alt="" />
+            <% } else { %>
+              <%= (userName ? userName.charAt(0).toUpperCase() : 'U') %>
+            <% } %>
+          </button>
+
+          <ul id="user-account-menu" class="m-popover-menu" data-anchored="user" popover="auto">
+            <li class="m-popover-header">
+              <span class="m-popover-name"><%= userName || 'Member' %></span>
+              <span class="m-popover-role"><%= locals.isAdmin ? 'Administrator' : 'Writer & Reader' %></span>
+            </li>
+            <li>
+              <a class="m-popover-item" href="/users/profile/<%= userId %>">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Profile</span>
+              </a>
+            </li>
+            <li>
+              <a class="m-popover-item" href="/posts">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>Your stories</span>
+              </a>
+            </li>
+            <li>
+              <a class="m-popover-item" href="/posts/create">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                <span>Write a story</span>
+              </a>
+            </li>
+            <li>
+              <a class="m-popover-item" href="/users/edit/<%= userId %>">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Account settings</span>
+              </a>
+            </li>
+            <% if (locals.isAdmin) { %>
+              <li class="m-popover-divider" role="separator"></li>
+              <li>
+                <a class="m-popover-item" href="/admin">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                  <span>Admin Dashboard</span>
+                </a>
+              </li>
+            <% } %>
+            <li class="m-popover-divider" role="separator"></li>
+            <li>
+              <form action="/users/logout" method="POST" style="margin: 0;">
+                <button type="submit" class="m-popover-item">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                  <span>Sign out</span>
+                </button>
+              </form>
+            </li>
+          </ul>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+
+  <% if (typeof hideSidebar === 'undefined' || !hideSidebar) { %>
+    <div class="m-app-shell">
+      <%- include('sidebar') %>
+      <div class="m-page-frame" id="m-page-frame">
+  <% } %>

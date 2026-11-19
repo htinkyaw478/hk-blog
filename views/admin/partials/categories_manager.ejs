@@ -1,0 +1,94 @@
+<div class="admin-card h-100">
+  <div class="admin-card-header">
+    <div>
+      <h5 class="admin-card-title">
+        <i class="bi bi-folder2-open text-info"></i>
+        <span>Categories (<%= categories.length %>)</span>
+      </h5>
+      <p class="admin-card-subtitle">Organize posts into hierarchical content sections</p>
+    </div>
+  </div>
+
+  <div class="admin-card-body pb-0">
+    <!-- Add Category Form -->
+    <form action="/admin/categories/create" method="POST" class="p-3 bg-light rounded-3 mb-4 border">
+      <h6 class="fw-bold text-dark small mb-2 d-flex align-items-center gap-1">
+        <i class="bi bi-plus-circle text-primary"></i>
+        Create New Category
+      </h6>
+      <div class="mb-2">
+        <input
+          type="text"
+          name="name"
+          class="form-control form-control-sm"
+          placeholder="Category name (e.g. Technology, Tutorials)"
+          required
+        />
+      </div>
+      <div class="input-group input-group-sm">
+        <input
+          type="text"
+          name="description"
+          class="form-control"
+          placeholder="Short description (optional)"
+        />
+        <button class="btn btn-primary fw-semibold px-3" type="submit">
+          Save Category
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Categories Table -->
+  <div class="admin-table-wrapper" style="max-height: 380px; overflow-y: auto;">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Category Name</th>
+          <th style="width: 100px;">Articles</th>
+          <th class="text-end" style="width: 80px;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (categories && categories.length > 0) { %>
+          <% categories.forEach(cat => { %>
+            <tr>
+              <td>
+                <span class="fw-bold text-dark d-block">
+                  <i class="bi bi-folder-fill text-info me-1"></i><%= cat.name %>
+                </span>
+                <% if (cat.description) { %>
+                  <small class="text-muted d-block text-truncate" style="max-width: 260px;"><%= cat.description %></small>
+                <% } %>
+              </td>
+              <td>
+                <span class="badge bg-secondary-subtle text-secondary rounded-pill">
+                  <%= cat.post_count || 0 %> posts
+                </span>
+              </td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger btn-delete-trigger py-0 px-2"
+                  data-action="/admin/categories/delete/<%= cat.id %>"
+                  data-title="Delete Category"
+                  data-message="Are you sure you want to delete category &lt;strong&gt;&quot;<%= cat.name %>&quot;&lt;/strong&gt;? Posts assigned to this category will become uncategorized."
+                  data-button-text="Delete Category"
+                  title="Delete category"
+                >
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="3" class="text-center py-4 text-muted small">
+              No categories created yet.
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

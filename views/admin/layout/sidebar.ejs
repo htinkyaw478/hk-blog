@@ -1,0 +1,87 @@
+<aside class="admin-sidebar" id="adminSidebar" aria-label="Admin sidebar navigation">
+  <!-- Brand Header (TailPanel style) -->
+  <div class="admin-sidebar-brand">
+    <a href="/admin" class="admin-brand-link">
+      <div class="brand-icon">
+        <img src="/images/hk-logo.svg" alt="" width="34" height="34" style="border-radius: 8px; display: block;" />
+      </div>
+      <div class="admin-brand-copy">
+        <span class="brand-title">HK <span class="brand-title-sub">Blog</span></span>
+        <span class="brand-badge">Admin Panel</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- Sidebar Nav Links -->
+  <nav class="admin-sidebar-nav" aria-label="Admin sections">
+    <div class="admin-nav-group-label">Menu</div>
+
+    <a class="admin-nav-link active" data-admin-tab="overview" href="#overview">
+      <i class="bi bi-grid-1x2"></i>
+      <span>Overview</span>
+    </a>
+
+    <a class="admin-nav-link" data-admin-tab="posts" href="#posts">
+      <i class="bi bi-file-earmark-richtext"></i>
+      <span>Articles</span>
+      <span class="admin-nav-pill">
+        <%= typeof totalPosts !== 'undefined' ? totalPosts : 0 %>
+      </span>
+    </a>
+
+    <a class="admin-nav-link" data-admin-tab="users" href="#users">
+      <i class="bi bi-people"></i>
+      <span>Users &amp; Roles</span>
+      <span class="admin-nav-pill">
+        <%= typeof totalUsers !== 'undefined' ? totalUsers : 0 %>
+      </span>
+    </a>
+
+    <a class="admin-nav-link" data-admin-tab="taxonomy" href="#taxonomy">
+      <i class="bi bi-tags"></i>
+      <span>Categories &amp; Tags</span>
+      <span class="admin-nav-pill">
+        <%= (typeof totalCategories !== 'undefined' ? totalCategories : 0) + (typeof totalTags !== 'undefined' ? totalTags : 0) %>
+      </span>
+    </a>
+
+    <div class="admin-nav-group-label mt-3">Workspace</div>
+
+    <a href="/posts/create" class="admin-nav-link">
+      <i class="bi bi-plus-square"></i>
+      <span>Write Story</span>
+    </a>
+
+    <a href="/stats" class="admin-nav-link" target="_blank" rel="noopener">
+      <i class="bi bi-bar-chart-line"></i>
+      <span>Public Stats</span>
+    </a>
+
+    <a href="/" class="admin-nav-link" target="_blank" rel="noopener">
+      <i class="bi bi-box-arrow-up-right"></i>
+      <span>Live Blog</span>
+    </a>
+  </nav>
+
+  <!-- Admin User Card in Footer -->
+  <div class="admin-sidebar-footer">
+    <div class="admin-user-card">
+      <div class="admin-avatar-circle" style="overflow: hidden;">
+        <% if (locals.userAvatar) { %>
+          <img src="/uploads/<%= locals.userAvatar %>" alt="" style="width: 100%; height: 100%; object-fit: cover;" />
+        <% } else { %>
+          <%= (locals.userName ? locals.userName.charAt(0).toUpperCase() : 'A') %>
+        <% } %>
+      </div>
+      <div class="admin-user-info">
+        <p class="admin-user-name"><%= locals.userName || 'Administrator' %></p>
+        <p class="admin-user-role">Administrator</p>
+      </div>
+      <form action="/users/logout" method="POST" style="margin: 0;">
+        <button type="submit" class="admin-signout-btn" title="Sign out" aria-label="Sign out">
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+</aside>

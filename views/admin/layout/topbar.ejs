@@ -1,0 +1,81 @@
+<header class="admin-topbar">
+  <div class="admin-topbar-left">
+    <!-- Sidebar collapse / mobile drawer button -->
+    <button class="admin-sidebar-toggle" id="sidebarToggleBtn" type="button" aria-label="Toggle Navigation" aria-expanded="true">
+      <i class="bi bi-layout-sidebar-inset"></i>
+    </button>
+
+    <!-- TailPanel Global Command Search -->
+    <div class="admin-topbar-search d-none d-md-flex">
+      <i class="bi bi-search admin-topbar-search-icon" aria-hidden="true"></i>
+      <label for="adminGlobalSearch" class="visually-hidden">Search articles or users</label>
+      <input
+        id="adminGlobalSearch"
+        type="search"
+        class="admin-topbar-search-input"
+        placeholder="Search articles, authors, users..."
+        autocomplete="off"
+      />
+      <kbd class="admin-kbd-hint">⌘K</kbd>
+    </div>
+  </div>
+
+  <div class="admin-topbar-right">
+    <!-- Live DB Synced Status -->
+    <span class="admin-status-pill d-none d-lg-inline-flex">
+      <span class="admin-status-dot" aria-hidden="true"></span>
+      <span>Live Sync</span>
+    </span>
+
+    <!-- Theme Toggle (Light / Dark Mode) -->
+    <%- include('../../partials/theme_toggle') %>
+
+    <!-- New Post CTA -->
+    <a href="/posts/create" class="btn btn-primary btn-sm fw-semibold d-inline-flex align-items-center gap-1 rounded-pill px-3">
+      <i class="bi bi-plus-lg"></i>
+      <span class="d-none d-sm-inline">New Story</span>
+    </a>
+
+    <!-- Admin Account Dropdown -->
+    <div class="dropdown">
+      <button class="admin-profile-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <div class="admin-avatar-circle" style="width: 30px; height: 30px; font-size: 0.76rem; overflow: hidden;">
+          <% if (locals.userAvatar) { %>
+            <img src="/uploads/<%= locals.userAvatar %>" alt="" style="width: 100%; height: 100%; object-fit: cover;" />
+          <% } else { %>
+            <%= (locals.userName ? locals.userName.charAt(0).toUpperCase() : 'A') %>
+          <% } %>
+        </div>
+        <div class="d-none d-lg-block text-start lh-sm">
+          <span class="d-block small fw-semibold text-dark"><%= locals.userName || 'Admin' %></span>
+          <small class="text-muted" style="font-size: 0.7rem;">Admin</small>
+        </div>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end shadow-sm rounded-3 mt-2 py-1" style="min-width: 205px;">
+        <li class="px-3 py-2 border-bottom">
+          <small class="text-muted d-block">Signed in as</small>
+          <strong class="small text-truncate d-block"><%= locals.userName || 'Administrator' %></strong>
+          <span class="badge bg-primary-subtle text-primary mt-1" style="font-size: 0.68rem;">Administrator</span>
+        </li>
+        <li>
+          <a class="dropdown-item py-2 small d-flex align-items-center gap-2" href="/users/profile/<%= locals.userId %>">
+            <i class="bi bi-person"></i> My Profile
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item py-2 small d-flex align-items-center gap-2" href="/" target="_blank">
+            <i class="bi bi-globe"></i> Public Blog
+          </a>
+        </li>
+        <li><hr class="dropdown-divider my-1"></li>
+        <li>
+          <form action="/users/logout" method="POST" style="margin: 0;">
+            <button type="submit" class="dropdown-item py-2 small text-danger d-flex align-items-center gap-2">
+              <i class="bi bi-box-arrow-right"></i> Sign Out
+            </button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>

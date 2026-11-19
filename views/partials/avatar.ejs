@@ -1,0 +1,15 @@
+<% if (typeof avatar !== 'undefined' && avatar) { %>
+  <img
+    src="/uploads/<%= avatar %>"
+    alt=""
+    class="m-author-dot <%= typeof sizeClass !== 'undefined' ? sizeClass : '' %> m-author-avatar-img"
+    style="<%= typeof style !== 'undefined' ? style : '' %>"
+    loading="lazy"
+  />
+<% } else { %>
+  <span
+    class="m-author-dot <%= typeof sizeClass !== 'undefined' ? sizeClass : '' %>"
+    style="<%= typeof style !== 'undefined' ? style : '' %>"
+    aria-hidden="true"
+  ><%= (typeof name !== 'undefined' && name ? name.charAt(0).toUpperCase() : 'U') %></span>
+<% } %>

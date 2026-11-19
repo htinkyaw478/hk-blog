@@ -1,0 +1,254 @@
+<%- include('../partials/header') %>
+
+<main id="main-content" tabindex="-1" class="m-story-container">
+  <article>
+    <!-- Story Title -->
+    <h1 class="m-story-title"><%= post.title %></h1>
+
+    <!-- Author Byline -->
+    <div class="m-story-byline">
+      <%- include('../partials/avatar', { name: post.author || 'U', avatar: post.author_avatar, sizeClass: 'm-author-dot-lg' }) %>
+      <div>
+        <div class="m-story-author-name">
+          <span><%= post.author || 'Member #' + post.user_id %></span>
+          <% if (post.category_name) { %>
+            <a href="/posts/category/<%= post.category_id %>" class="m-pill">
+              <%= post.category_name %>
+            </a>
+          <% } %>
+        </div>
+        <div class="m-story-submeta">
+          <span><%= calcReadTime(post.content) %> min read</span>
+          <span aria-hidden="true">&middot;</span>
+          <time datetime="<%= post.create_time || post.created_at || '' %>">
+            <%= formatMediumDate(post.create_time || post.created_at) %>
+          </time>
+        </div>
+      </div>
+    </div>
+
+    <!-- Engagement & Action Bar -->
+    <div class="m-engagement-bar">
+      <div class="m-engagement-group">
+        <!-- Reader Like Button (persisted in DB for both signed-in & guest readers) -->
+        <form action="/posts/<%= post.id %>/like" method="POST" class="d-inline" data-like-form data-post-id="<%= post.id %>">
+          <button
+            type="submit"
+            id="story-like-btn"
+            class="m-engage-btn"
+            aria-pressed="<%= (typeof hasLiked !== 'undefined' && hasLiked) ? 'true' : 'false' %>"
+            aria-label="Like this story"
+          >
+            <svg class="m-heart-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            <span id="story-like-count" data-like-count><%= typeof likeCount !== 'undefined' ? likeCount : 0 %></span>
+          </button>
+        </form>
+
+        <!-- Jump to Reader Responses -->
+        <a href="#responses" class="m-engage-btn text-decoration-none" aria-label="Jump to responses">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span id="story-comment-count-top"><%= typeof comments !== 'undefined' ? comments.length : 0 %></span>
+        </a>
+
+        <button
+          type="button"
+          id="story-bookmark-btn"
+          class="m-engage-btn"
+          data-post-id="<%= post.id %>"
+          aria-pressed="false"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span data-bookmark-label>Save</span>
+        </button>
+
+        <button
+          type="button"
+          id="story-share-btn"
+          class="m-engage-btn"
+          aria-label="Copy story link"
+        >
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+            <polyline points="16 6 12 2 8 6"></polyline>
+            <line x1="12" y1="2" x2="12" y2="15"></line>
+          </svg>
+          <span>Share</span>
+        </button>
+      </div>
+
+      <% if (locals.isLoggedIn && (locals.isAdmin || locals.userId === post.user_id)) { %>
+        <div class="m-meta-actions">
+          <a href="/posts/edit/<%= post.id %>" class="m-icon-action">Edit story</a>
+          <form action="/posts/delete/<%= post.id %>" method="POST" style="display: inline;">
+            <button
+              type="submit"
+              class="m-icon-action m-icon-action-danger"
+              data-confirm-delete
+              data-confirm-title="Delete this story?"
+              data-confirm-message="This will permanently delete &ldquo;<%= post.title %>&rdquo;."
+            >
+              Delete
+            </button>
+          </form>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Cover Photo (LCP candidate) -->
+    <% if (post.photo) { %>
+      <figure class="m-story-cover">
+        <img
+          src="/uploads/<%= post.photo %>"
+          alt="<%= post.title %>"
+          fetchpriority="high"
+        />
+      </figure>
+    <% } %>
+
+    <!-- Editorial Long-Form Prose -->
+    <div class="m-prose">
+      <%- post.content %>
+    </div>
+
+    <!-- Topic Pills -->
+    <% if (post.tags && post.tags.length > 0) { %>
+      <div class="m-tag-cloud mt-5 pt-4 border-top">
+        <% post.tags.forEach(tag => { %>
+          <a href="/posts/tag/<%= tag.id || tag.tag_id %>" class="m-pill">
+            <%= tag.name || tag.tag_name %>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <!-- Author Footer Card -->
+    <section class="mt-5 p-4 rounded-3" style="background-color: var(--m-bg-subtle); border: 1px solid var(--m-border);">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <%- include('../partials/avatar', { name: post.author || 'U', avatar: post.author_avatar, sizeClass: 'm-author-dot-lg' }) %>
+          <div>
+            <div class="fw-bold fs-5">Written by <%= post.author || 'Member #' + post.user_id %></div>
+            <p class="text-muted small mb-0">Publishing stories and ideas on HK Blog.</p>
+          </div>
+        </div>
+        <a href="/" class="m-btn m-btn-subtle m-btn-sm">More stories</a>
+      </div>
+    </section>
+
+    <!-- Reader Responses (Comments) Section -->
+    <section id="responses" class="m-responses-section" aria-labelledby="responses-heading">
+      <h2 id="responses-heading" class="m-responses-title">
+        Responses (<span id="story-comment-count"><%= typeof comments !== 'undefined' ? comments.length : 0 %></span>)
+      </h2>
+
+      <!-- Comment Composer -->
+      <div class="m-response-composer">
+        <div class="m-response-composer-header">
+          <%- include('../partials/avatar', { name: (locals.isLoggedIn && locals.userName) ? locals.userName : 'R', avatar: locals.isLoggedIn ? locals.userAvatar : null }) %>
+          <span class="small fw-semibold">
+            <%= (locals.isLoggedIn && locals.userName) ? locals.userName : 'Reading as a guest' %>
+          </span>
+        </div>
+
+        <div id="comment-form-error" class="m-alert-error" role="alert" hidden></div>
+
+        <form action="/posts/<%= post.id %>/comments" method="POST" data-comment-form data-post-author-id="<%= post.user_id %>">
+          <% if (!locals.isLoggedIn) { %>
+            <div class="m-field mb-3">
+              <label for="guest-name" class="m-label">Your name <span class="text-muted fw-normal">(optional)</span></label>
+              <input
+                id="guest-name"
+                type="text"
+                name="guest_name"
+                class="m-input"
+                maxlength="80"
+                autocomplete="name"
+                placeholder="Guest Reader"
+              />
+            </div>
+          <% } %>
+
+          <div class="m-field mb-2">
+            <label for="comment-content" class="visually-hidden">Write a response</label>
+            <textarea
+              id="comment-content"
+              name="content"
+              class="m-textarea"
+              rows="3"
+              maxlength="2000"
+              placeholder="What are your thoughts?"
+              required
+            ></textarea>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
+            <span class="m-hint">Share a constructive response (up to 2,000 characters).</span>
+            <button type="submit" class="m-btn m-btn-primary m-btn-sm" id="comment-submit-btn">
+              Respond
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Responses List -->
+      <ul id="responses-list" class="m-responses-list">
+        <% if (typeof comments !== 'undefined' && comments.length > 0) { %>
+          <% comments.forEach(comment => { %>
+            <%
+              const canDeleteComment =
+                locals.isAdmin ||
+                (locals.isLoggedIn && comment.user_id && comment.user_id === locals.userId) ||
+                (typeof readerKey !== 'undefined' && readerKey && comment.reader_key === readerKey);
+            %>
+            <li class="m-response-item" data-comment-id="<%= comment.id %>">
+              <div class="m-response-header">
+                <div class="d-flex align-items-center gap-2">
+                  <%- include('../partials/avatar', { name: comment.author || 'R', avatar: comment.author_avatar, style: 'inline-size: 32px; block-size: 32px; font-size: 0.78rem;' }) %>
+                  <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <span class="fw-semibold small"><%= comment.author || 'Guest Reader' %></span>
+                      <% if (comment.user_id && comment.user_id === post.user_id) { %>
+                        <span class="m-pill" style="font-size: 0.7rem; padding: 0.15rem 0.5rem;">Author</span>
+                      <% } %>
+                    </div>
+                    <time class="m-hint d-block" datetime="<%= comment.create_time || '' %>">
+                      <%= formatMediumDate(comment.create_time) %>
+                    </time>
+                  </div>
+                </div>
+
+                <% if (canDeleteComment) { %>
+                  <form action="/posts/comments/<%= comment.id %>/delete" method="POST" style="display: inline;">
+                    <button
+                      type="submit"
+                      class="m-icon-action m-icon-action-danger"
+                      data-confirm-delete
+                      data-confirm-title="Delete response?"
+                      data-confirm-message="This will permanently remove your response."
+                      aria-label="Delete response by <%= comment.author || 'Reader' %>"
+                    >
+                      Delete
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+              <p class="m-response-body"><%= comment.content %></p>
+            </li>
+          <% }) %>
+        <% } %>
+      </ul>
+
+      <p id="responses-empty" class="text-muted text-center py-4 <%= (typeof comments !== 'undefined' && comments.length > 0) ? 'd-none' : '' %>">
+        No responses yet. Be the first reader to share your thoughts!
+      </p>
+    </section>
+  </article>
+</main>
+
+<%- include('../partials/footer') %>

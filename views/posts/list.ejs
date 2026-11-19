@@ -1,0 +1,101 @@
+<%- include('../partials/header') %>
+
+<main id="main-content" tabindex="-1" class="m-main-shell" style="max-inline-size: 860px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 pb-3 border-bottom">
+    <div>
+      <h1 class="h2 fw-bold mb-1" style="font-family: var(--m-font-serif); letter-spacing: -0.02em;">
+        <%= typeof title !== 'undefined' ? title : 'Your stories' %>
+      </h1>
+      <p class="text-muted small mb-0">Manage, edit, and publish your stories</p>
+    </div>
+    <a href="/posts/create" class="m-btn m-btn-primary">Write a story</a>
+  </div>
+
+  <% if (posts && posts.length > 0) { %>
+    <div class="m-article-list">
+      <% posts.forEach((post, idx) => { %>
+        <article class="m-article-row">
+          <div class="m-article-body-grid">
+            <div>
+              <h2 class="m-article-title">
+                <a href="/posts/<%= post.id %>"><%= post.title %></a>
+              </h2>
+              <p class="m-article-excerpt"><%= getExcerpt(post.content, 150) %></p>
+
+              <div class="m-article-meta-row">
+                <div class="m-meta-left">
+                  <span>Published on <%= formatMediumDate(post.create_time || post.created_at) %></span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span><%= calcReadTime(post.content) %> min read</span>
+                  <%- include('../partials/post_stats', { post }) %>
+                  <% if (post.category_name) { %>
+                    <a href="/posts/category/<%= post.category_id %>" class="m-pill">
+                      <%= post.category_name %>
+                    </a>
+                  <% } %>
+                </div>
+
+                <div class="m-meta-actions">
+                  <a href="/posts/<%= post.id %>" class="m-icon-action">Read</a>
+                  <a href="/posts/edit/<%= post.id %>" class="m-icon-action">Edit story</a>
+                  <form action="/posts/delete/<%= post.id %>" method="POST" style="display: inline;">
+                    <button
+                      type="submit"
+                      class="m-icon-action m-icon-action-danger"
+                      data-confirm-delete
+                      data-confirm-title="Delete story?"
+                      data-confirm-message="This will permanently delete &ldquo;<%= post.title %>&rdquo;."
+                    >
+                      Delete
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <% if (post.photo) { %>
+              <a href="/posts/<%= post.id %>" class="m-article-thumb-link" tabindex="-1" aria-hidden="true">
+                <img
+                  src="/uploads/<%= post.photo %>"
+                  alt=""
+                  class="m-article-thumb"
+                  width="160"
+                  height="107"
+                  loading="<%= idx < 2 ? 'eager' : 'lazy' %>"
+                />
+              </a>
+            <% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+
+    <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
+      <nav aria-label="Pagination">
+        <ul class="m-pagination">
+          <% for (let i = 1; i <= totalPages; i++) { %>
+            <% const isActivePage = typeof currentPage !== 'undefined' && i === Number(currentPage); %>
+            <li>
+              <a
+                class="m-page-link"
+                href="<%= (typeof baseUrl !== 'undefined' ? baseUrl : '/posts') %><%= (typeof baseUrl !== 'undefined' && baseUrl.includes('?')) ? '&' : '?' %>page=<%= i %>"
+                aria-label="Page <%= i %>"
+                <% if (isActivePage) { %>aria-current="page"<% } %>
+              >
+                <%= i %>
+              </a>
+            </li>
+          <% } %>
+        </ul>
+      </nav>
+    <% } %>
+  <% } else { %>
+    <div class="text-center py-5">
+      <h2 class="h4 fw-bold mb-2">You haven’t published any stories yet</h2>
+      <p class="text-muted mb-4">Start writing your first story to share it with readers.</p>
+      <a href="/posts/create" class="m-btn m-btn-primary">Start a story</a>
+    </div>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,136 @@
+<%- include('../partials/header') %>
+
+<main id="main-content" tabindex="-1" class="m-main-shell" style="max-inline-size: 900px;">
+  <% if (message != null) { %>
+    <div class="m-alert-error" role="alert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0; margin-top:2px;">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span><%= message %></span>
+    </div>
+  <% } %>
+
+  <% if (user != null) { %>
+    <!-- Medium Author Profile Header -->
+    <section class="d-flex align-items-center justify-content-between flex-wrap gap-4 pb-4 mb-4 border-bottom">
+      <div class="d-flex align-items-center gap-3">
+        <div class="m-avatar-upload-box">
+          <% if (user.avatar) { %>
+            <img
+              id="profile-avatar-preview"
+              src="/uploads/<%= user.avatar %>"
+              alt="<%= user.name %>'s profile picture"
+              class="m-author-dot m-author-avatar-img"
+              style="inline-size: 72px; block-size: 72px;"
+            />
+          <% } else { %>
+            <div
+              id="profile-avatar-preview"
+              class="m-author-dot"
+              style="inline-size: 72px; block-size: 72px; font-size: 1.65rem;"
+              aria-hidden="true"
+            >
+              <%= (user.name || 'U').charAt(0).toUpperCase() %>
+            </div>
+          <% } %>
+
+          <form action="/users/avatar/<%= user.id %>" method="POST" enctype="multipart/form-data">
+            <label for="profile-avatar-input" class="m-pill" style="cursor: pointer; font-size: 0.74rem; padding: 0.22rem 0.65rem;">
+              <%= user.avatar ? 'Change photo' : 'Upload photo' %>
+            </label>
+            <input
+              id="profile-avatar-input"
+              type="file"
+              name="avatar"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              class="visually-hidden"
+              data-avatar-input
+              data-avatar-preview="#profile-avatar-preview"
+              data-avatar-auto-submit
+            />
+          </form>
+        </div>
+
+        <div>
+          <h1 class="h2 fw-bold mb-1" style="font-family: var(--m-font-serif); letter-spacing: -0.02em;">
+            <%= user.name %>
+          </h1>
+          <p class="text-muted small mb-0">
+            <%= user.email %> &middot;
+            <span class="m-pill"><%= user.role === 'admin' ? 'Administrator' : 'Member' %></span>
+          </p>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="/posts/create" class="m-btn m-btn-primary m-btn-sm">Write a story</a>
+        <a href="/users/edit/<%= user.id %>" class="m-btn m-btn-subtle m-btn-sm">Edit profile</a>
+        <form action="/users/delete/<%= user.id %>" method="POST" style="display: inline;">
+          <button
+            type="submit"
+            class="m-btn m-btn-sm"
+            style="border-color: var(--m-danger); color: var(--m-danger); background: transparent;"
+            data-confirm-delete
+            data-confirm-title="Delete your account?"
+            data-confirm-message="This will permanently delete your profile and all published stories."
+          >
+            Delete account
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Author's Published Stories -->
+    <section aria-label="Published stories">
+      <h2 class="h5 fw-bold mb-3">Published stories</h2>
+
+      <% if (typeof posts !== 'undefined' && posts && posts.length > 0) { %>
+        <div class="m-article-list">
+          <% posts.forEach((post, idx) => { %>
+            <article class="m-article-row">
+              <div class="m-article-body-grid">
+                <div>
+                  <h3 class="m-article-title">
+                    <a href="/posts/<%= post.id %>"><%= post.title %></a>
+                  </h3>
+                  <p class="m-article-excerpt"><%= getExcerpt(post.content, 150) %></p>
+                  <div class="m-article-meta-row">
+                    <div class="m-meta-left">
+                      <span><%= formatMediumDate(post.create_time || post.created_at) %></span>
+                      <span aria-hidden="true">&middot;</span>
+                      <span><%= calcReadTime(post.content) %> min read</span>
+                      <%- include('../partials/post_stats', { post }) %>
+                    </div>
+                    <div class="m-meta-actions">
+                      <a href="/posts/edit/<%= post.id %>" class="m-icon-action">Edit</a>
+                    </div>
+                  </div>
+                </div>
+                <% if (post.photo) { %>
+                  <a href="/posts/<%= post.id %>" class="m-article-thumb-link" tabindex="-1" aria-hidden="true">
+                    <img
+                      src="/uploads/<%= post.photo %>"
+                      alt=""
+                      class="m-article-thumb"
+                      width="160"
+                      height="107"
+                      loading="<%= idx < 2 ? 'eager' : 'lazy' %>"
+                    />
+                  </a>
+                <% } %>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <p class="text-muted">No stories published yet. <a href="/posts/create" class="text-success fw-semibold">Write your first story</a>.</p>
+      <% } %>
+    </section>
+  <% } else { %>
+    <h1 class="h3 fw-bold">Profile unavailable</h1>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

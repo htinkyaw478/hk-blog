@@ -1,0 +1,66 @@
+<%- include('../partials/header') %>
+
+<main id="main-content" tabindex="-1" class="m-main-shell" style="max-inline-size: 920px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 pb-3 border-bottom">
+    <div>
+      <h1 class="h2 fw-bold mb-1" style="font-family: var(--m-font-serif); letter-spacing: -0.02em;">Stats</h1>
+      <p class="text-muted small mb-0">
+        <%= isPersonalStats ? 'Your story performance, reader likes, and responses' : 'Platform stories and reader engagement overview' %>
+      </p>
+    </div>
+    <% if (locals.isLoggedIn) { %>
+      <a href="/posts/create" class="m-btn m-btn-primary m-btn-sm">Write a story</a>
+    <% } else { %>
+      <a href="/users/login" class="m-btn m-btn-primary m-btn-sm">Sign in for your stats</a>
+    <% } %>
+  </div>
+
+  <!-- Summary Metrics -->
+  <div class="row g-3 mb-5">
+    <div class="col-sm-4">
+      <div class="p-4 rounded-3" style="background-color: var(--m-bg-subtle); border: 1px solid var(--m-border);">
+        <div class="text-muted small fw-semibold mb-1">Published stories</div>
+        <div class="display-6 fw-bold"><%= posts.length %></div>
+      </div>
+    </div>
+    <div class="col-sm-4">
+      <div class="p-4 rounded-3" style="background-color: var(--m-bg-subtle); border: 1px solid var(--m-border);">
+        <div class="text-muted small fw-semibold mb-1">Total likes</div>
+        <div class="display-6 fw-bold"><%= totalLikes %></div>
+      </div>
+    </div>
+    <div class="col-sm-4">
+      <div class="p-4 rounded-3" style="background-color: var(--m-bg-subtle); border: 1px solid var(--m-border);">
+        <div class="text-muted small fw-semibold mb-1">Total responses</div>
+        <div class="display-6 fw-bold"><%= totalComments %></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-story breakdown -->
+  <% if (posts && posts.length > 0) { %>
+    <h2 class="h5 fw-bold mb-3">Story breakdown</h2>
+    <div class="m-article-list">
+      <% posts.forEach(post => { %>
+        <div class="m-article-row d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div style="min-inline-size: 0; flex: 1 1 280px;">
+            <div class="fw-bold mb-1">
+              <a href="/posts/<%= post.id %>" class="text-decoration-none text-dark"><%= post.title %></a>
+            </div>
+            <div class="small text-muted">
+              <%= formatMediumDate(post.create_time || post.created_at) %> &middot; <%= calcReadTime(post.content) %> min read
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-4 small">
+            <div><strong class="d-block fs-6"><%= post.like_count || 0 %></strong><span class="text-muted">Likes</span></div>
+            <div><strong class="d-block fs-6"><%= post.comment_count || 0 %></strong><span class="text-muted">Responses</span></div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <p class="text-muted text-center py-4">No stories published yet.</p>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

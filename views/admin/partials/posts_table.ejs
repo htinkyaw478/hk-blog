@@ -1,0 +1,137 @@
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div>
+      <h5 class="admin-card-title">
+        <i class="bi bi-file-earmark-richtext text-primary"></i>
+        <span>Published Blog Posts (<span id="postsCountDisplay"><%= posts.length %></span>)</span>
+      </h5>
+      <p class="admin-card-subtitle">Manage, review, inspect, and moderate all platform content</p>
+    </div>
+
+    <!-- Toolbar: Search & Filters -->
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <!-- Search -->
+      <div class="admin-search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="postSearchInput" class="form-control form-control-sm" placeholder="Search posts..." />
+      </div>
+
+      <!-- Category Filter -->
+      <select id="postCategoryFilter" class="form-select form-select-sm" style="width: 160px;">
+        <option value="all">All Categories</option>
+        <% if (categories && categories.length > 0) { %>
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat.id %>"><%= cat.name %></option>
+          <% }) %>
+        <% } %>
+      </select>
+
+      <!-- Create Post Shortcut -->
+      <a href="/posts/create" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 rounded-3">
+        <i class="bi bi-plus-lg"></i>
+        <span>New Post</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="admin-table-wrapper">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th style="width: 70px;">#ID</th>
+          <th style="width: 80px;">Cover</th>
+          <th>Article Title</th>
+          <th>Category & Tags</th>
+          <th>Author</th>
+          <th>Published Date</th>
+          <th class="text-end" style="width: 140px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="postsTableBody">
+        <% if (posts && posts.length > 0) { %>
+          <% posts.forEach(post => { %>
+            <tr data-post-row data-category-id="<%= post.category_id || '' %>">
+              <td class="text-muted fw-bold">#<%= post.id %></td>
+              <td>
+                <% if (post.photo) { %>
+                  <img src="/uploads/<%= post.photo %>" alt="<%= post.title %>" class="post-thumb" />
+                <% } else { %>
+                  <div class="post-thumb-placeholder">
+                    <i class="bi bi-image"></i>
+                  </div>
+                <% } %>
+              </td>
+              <td>
+                <a href="/posts/<%= post.id %>" target="_blank" class="text-dark fw-bold text-decoration-none d-block text-truncate" style="max-width: 280px;" title="<%= post.title %>">
+                  <%= post.title %>
+                </a>
+                <small class="text-muted d-block">ID: <%= post.id %> &bull; <%= post.photo ? 'Has Media' : 'Text Only' %></small>
+              </td>
+              <td>
+                <% if (post.category_name) { %>
+                  <span class="category-pill mb-1">
+                    <i class="bi bi-folder-fill"></i> <%= post.category_name %>
+                  </span>
+                <% } else { %>
+                  <span class="text-muted small fst-italic">Uncategorized</span>
+                <% } %>
+
+                <% if (post.tags && post.tags.length > 0) { %>
+                  <div class="mt-1">
+                    <% post.tags.forEach(t => { %>
+                      <span class="tag-pill">#<%= t.name %></span>
+                    <% }) %>
+                  </div>
+                <% } %>
+              </td>
+              <td>
+                <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1">
+                  <i class="bi bi-person-fill text-muted"></i>
+                  <%= post.author || ('User #' + post.user_id) %>
+                </span>
+              </td>
+              <td class="text-muted small">
+                <%= post.create_time ? new Date(post.create_time).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : (post.created_at || 'N/A') %>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a href="/posts/<%= post.id %>" target="_blank" class="btn btn-outline-secondary" title="View Public Post">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="/posts/edit/<%= post.id %>" class="btn btn-outline-warning" title="Edit Post">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-delete-trigger"
+                    data-action="/admin/posts/delete/<%= post.id %>"
+                    data-title="Delete Article"
+                    data-message="Are you sure you want to delete post &lt;strong&gt;&quot;<%= post.title.replace(/"/g, '&quot;') %>&quot;&lt;/strong&gt;? This action cannot be reverted."
+                    data-button-text="Delete Post"
+                    title="Delete Post"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              <i class="bi bi-journal-x fs-1 text-secondary opacity-50 d-block mb-2"></i>
+              No posts found in the system.
+            </td>
+          </tr>
+        <% } %>
+
+        <!-- No search results row -->
+        <tr id="postSearchNoResults" style="display: none;">
+          <td colspan="7" class="text-center py-4 text-muted">
+            <i class="bi bi-search me-1"></i> No posts match your search query.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,47 @@
+<% if (typeof query !== 'undefined' && query.msg) { %>
+  <div class="alert alert-success alert-dismissible admin-auto-dismiss shadow-sm border-0 rounded-3 d-flex align-items-center mb-4 fade show" role="alert">
+    <i class="bi bi-check-circle-fill fs-5 text-success me-2"></i>
+    <div class="small fw-medium">
+      <% if (query.msg === 'post_deleted') { %>
+        Post successfully deleted from publication.
+      <% } else if (query.msg === 'user_deleted') { %>
+        User account was permanently removed from the system.
+      <% } else if (query.msg === 'role_updated') { %>
+        User access role and permissions have been updated.
+      <% } else if (query.msg === 'category_created') { %>
+        New category created successfully.
+      <% } else if (query.msg === 'category_deleted') { %>
+        Category deleted successfully.
+      <% } else if (query.msg === 'tag_created') { %>
+        New tag keyword registered successfully.
+      <% } else if (query.msg === 'tag_deleted') { %>
+        Tag keyword deleted successfully.
+      <% } else { %>
+        Action completed successfully.
+      <% } %>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+<% } %>
+
+<% if (typeof query !== 'undefined' && query.error) { %>
+  <div class="alert alert-danger alert-dismissible admin-auto-dismiss shadow-sm border-0 rounded-3 d-flex align-items-center mb-4 fade show" role="alert">
+    <i class="bi bi-shield-slash-fill fs-5 text-danger me-2"></i>
+    <div class="small fw-medium">
+      <% if (query.error === 'cannot_delete_self') { %>
+        <strong>Security Block:</strong> You cannot delete your own active administrator account while logged in.
+      <% } else if (query.error === 'cannot_demote_self') { %>
+        <strong>Security Block:</strong> You cannot revoke administrator rights from your current active session.
+      <% } else if (query.error === 'category_name_required') { %>
+        Category name is required and cannot be empty.
+      <% } else if (query.error === 'tag_name_required') { %>
+        Tag name is required and cannot be empty.
+      <% } else if (query.error === 'invalid_role') { %>
+        Invalid user role submitted.
+      <% } else { %>
+        An error occurred while executing the operation. Please try again.
+      <% } %>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+<% } %>
