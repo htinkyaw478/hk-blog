@@ -6,7 +6,7 @@
       <h1 class="h2 fw-bold mb-1" style="font-family: var(--m-font-serif); letter-spacing: -0.02em;">
         <%= typeof title !== 'undefined' ? title : 'Your stories' %>
       </h1>
-      <p class="text-muted small mb-0">Manage, edit, and publish your stories</p>
+      <p class="text-muted small mb-0">Browse and read your published stories</p>
     </div>
     <a href="/posts/create" class="m-btn m-btn-primary">Write a story</a>
   </div>
@@ -37,18 +37,6 @@
 
                 <div class="m-meta-actions">
                   <a href="/posts/<%= post.id %>" class="m-icon-action">Read</a>
-                  <a href="/posts/edit/<%= post.id %>" class="m-icon-action">Edit story</a>
-                  <form action="/posts/delete/<%= post.id %>" method="POST" style="display: inline;">
-                    <button
-                      type="submit"
-                      class="m-icon-action m-icon-action-danger"
-                      data-confirm-delete
-                      data-confirm-title="Delete story?"
-                      data-confirm-message="This will permanently delete &ldquo;<%= post.title %>&rdquo;."
-                    >
-                      Delete
-                    </button>
-                  </form>
                 </div>
               </div>
             </div>

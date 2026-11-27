@@ -13,6 +13,7 @@ router.get("/edit/:id", protect, postController.showEditForm);
 router.post("/update/:id", protect, postController.update);
 router.post("/delete/:id", protect, postController.delete);
 router.get("/search", postController.search);
+router.get("/feed", postController.feed);
 
 // Filter by Category and Tag
 router.get("/category/:id", postController.byCategory);
@@ -21,10 +22,13 @@ router.get("/tag/:id", postController.byTag);
 // QuillJS Rich Text Editor image upload endpoint
 router.post("/upload-image", protect, postController.uploadImage);
 
-// Reader Like & Comment endpoints (available to signed-in & public readers)
-router.post("/comments/:commentId/delete", postController.deleteComment);
+// Reader Like & Comment endpoints (comment create/reply/delete require signed-in user)
+router.post("/comments/:commentId/like", postController.toggleCommentLike);
+router.post("/comments/:commentId/reply", protect, postController.replyComment);
+router.post("/comments/:commentId/delete", protect, postController.deleteComment);
 router.post("/:id/like", postController.toggleLike);
-router.post("/:id/comments", postController.createComment);
+router.post("/:id/save", protect, postController.toggleSave);
+router.post("/:id/comments", protect, postController.createComment);
 
 // Post details view
 router.get("/:id", postController.details);

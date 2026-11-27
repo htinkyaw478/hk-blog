@@ -37,6 +37,52 @@ class Post {
     }
   }
 
+  // Keyset cursor-paginated feed ordered newest first by posts.id DESC
+  static async getCursorFeed({ cursor = null, limit = 6 } = {}) {
+    try {
+      const parsedLimit = Number.parseInt(limit, 10);
+      const safeLimit = Number.isInteger(parsedLimit)
+        ? Math.min(Math.max(parsedLimit, 1), 24)
+        : 6;
+
+      const hasCursor =
+        cursor !== null && cursor !== undefined && String(cursor).trim() !== "";
+      const numericCursor = hasCursor ? Number(String(cursor).trim()) : null;
+      if (hasCursor && (!Number.isInteger(numericCursor) || numericCursor <= 0)) {
+        throw new Error("Invalid cursor parameter");
+      }
+
+      const params = [];
+      let whereClause = "";
+      if (numericCursor !== null) {
+        whereClause = "WHERE posts.id < ?";
+        params.push(numericCursor);
+      }
+      params.push(safeLimit + 1);
+
+      const [rows] = await db.query(
+        `SELECT posts.*, users.name AS author, users.avatar AS author_avatar, c.name AS category_name
+         FROM posts
+         LEFT JOIN users ON posts.user_id = users.id
+         LEFT JOIN categories c ON posts.category_id = c.id
+         ${whereClause}
+         ORDER BY posts.id DESC
+         LIMIT ?`,
+        params
+      );
+
+      const hasMore = rows.length > safeLimit;
+      const posts = hasMore ? rows.slice(0, safeLimit) : rows;
+      await Post.hydratePosts(posts);
+      const nextCursor = hasMore && posts.length > 0 ? posts[posts.length - 1].id : null;
+
+      return { posts, nextCursor, hasMore };
+    } catch (error) {
+      console.error("Error fetching cursor feed:", error);
+      throw error;
+    }
+  }
+
   // Find posts by a specific author with pagination
   static async getAuthorPosts(userId, limit = 5, offset = 0) {
     try {

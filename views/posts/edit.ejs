@@ -13,7 +13,7 @@
       </div>
       <div class="d-flex align-items-center gap-2">
         <a href="/posts/<%= post.id %>" class="m-btn m-btn-subtle m-btn-sm">View story</a>
-        <a href="/posts" class="m-btn m-btn-subtle m-btn-sm">Cancel</a>
+        <a href="<%= locals.userId ? '/users/profile/' + locals.userId : '/posts' %>" class="m-btn m-btn-subtle m-btn-sm">Cancel</a>
         <button type="submit" class="m-btn m-btn-primary m-btn-sm" id="updateBtn">
           Save and publish
         </button>

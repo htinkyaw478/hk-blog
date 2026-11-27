@@ -56,18 +56,24 @@ const schemaReady = (async () => {
       CREATE TABLE IF NOT EXISTS post_comments (
         id INT AUTO_INCREMENT PRIMARY KEY,
         post_id INT NOT NULL,
+        parent_id INT NULL,
         user_id INT NULL,
         guest_name VARCHAR(100) NULL,
         reader_key VARCHAR(100) NULL,
         content TEXT NOT NULL,
         create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_post_comments_parent (post_id, parent_id),
         FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+        FOREIGN KEY (parent_id) REFERENCES post_comments(id) ON DELETE CASCADE,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       )
     `);
 
     const [commentCols] = await pool.query("SHOW COLUMNS FROM post_comments");
     const commentColMap = Object.fromEntries(commentCols.map((c) => [c.Field, c]));
+    if (!commentColMap.parent_id) {
+      await pool.query("ALTER TABLE post_comments ADD COLUMN parent_id INT NULL AFTER post_id");
+    }
     if (commentColMap.user_id && commentColMap.user_id.Null === "NO") {
       await pool.query("ALTER TABLE post_comments MODIFY user_id INT NULL");
     }
@@ -79,13 +85,61 @@ const schemaReady = (async () => {
       await pool.query("UPDATE post_comments SET reader_key = CONCAT('user:', user_id) WHERE reader_key IS NULL AND user_id IS NOT NULL");
     }
 
+    const [commentIdx] = await pool.query("SHOW INDEX FROM post_comments");
+    const commentIdxNames = new Set(commentIdx.map((i) => i.Key_name));
+    if (!commentIdxNames.has("idx_post_comments_parent")) {
+      await pool.query("ALTER TABLE post_comments ADD INDEX idx_post_comments_parent (post_id, parent_id)");
+    }
+    const [parentFks] = await pool.query(
+      `SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE
+       WHERE TABLE_SCHEMA = DATABASE()
+         AND TABLE_NAME = 'post_comments'
+         AND COLUMN_NAME = 'parent_id'
+         AND REFERENCED_TABLE_NAME = 'post_comments'`
+    );
+    if (!parentFks || parentFks.length === 0) {
+      try {
+        await pool.query(
+          "ALTER TABLE post_comments ADD CONSTRAINT fk_post_comments_parent FOREIGN KEY (parent_id) REFERENCES post_comments(id) ON DELETE CASCADE"
+        );
+      } catch (_fkErr) {
+        // Ignore if constraint already exists under another name
+      }
+    }
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS post_comment_likes (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        comment_id INT NOT NULL,
+        user_id INT NULL,
+        reader_key VARCHAR(100) NOT NULL,
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY unique_comment_reader_like (comment_id, reader_key),
+        FOREIGN KEY (comment_id) REFERENCES post_comments(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS post_saves (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        post_id INT NOT NULL,
+        user_id INT NOT NULL,
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY unique_post_user_save (post_id, user_id),
+        INDEX idx_post_saves_user (user_id, id),
+        FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )
+    `);
+
     const [userCols] = await pool.query("SHOW COLUMNS FROM users");
     const userColMap = Object.fromEntries(userCols.map((c) => [c.Field, c]));
     if (!userColMap.avatar) {
       await pool.query("ALTER TABLE users ADD COLUMN avatar VARCHAR(255) NULL AFTER email");
     }
 
-    console.log("Database schema check: posts.content, users.avatar, post_likes, and post_comments ready");
+    console.log("Database schema check: posts.content, users.avatar, post_likes, post_comments, and post_saves ready");
   } catch (err) {
     console.warn("Database schema notice:", err.message);
   }
@@ -95,6 +149,8 @@ const Post = require("./models/post.model");
 const Category = require("./models/category.model");
 const Tag = require("./models/tag.model");
 const Like = require("./models/like.model");
+const Save = require("./models/save.model");
+const { protect } = require("./middleware/auth.middleware");
 const {
   getExcerpt,
   calcReadTime,
@@ -156,7 +212,7 @@ app.use(async (req, res, next) => {
     ["/users/login", "/users/register", "/posts/create"].includes(req.path) ||
     req.path.startsWith("/posts/edit/");
 
-  if (req.method === "GET" && !req.path.startsWith("/admin")) {
+  if (req.method === "GET" && !req.path.startsWith("/admin") && req.path !== "/posts/feed") {
     try {
       const [categories, tags, picks, [writers], likedPostIds] = await Promise.all([
         Category.getAll(),
@@ -190,9 +246,9 @@ app.use("/posts", postRoutes);
 const adminRoutes = require("./routes/admin.routes");
 app.use("/admin", adminRoutes);
 
-app.get("/library", async (req, res) => {
+app.get("/library", protect, async (req, res) => {
   try {
-    const posts = await Post.getAll(50, 0);
+    const posts = await Save.getSavedPostsByUser(req.session.userId, 50, 0);
     res.render("posts/library", {
       title: "Your library",
       posts: posts || [],
@@ -227,18 +283,16 @@ app.get("/stats", async (req, res) => {
 
 app.get("/", async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
     const limit = 6;
-    const offset = (page - 1) * limit;
-    const posts = await Post.getAll(limit, offset);
-    const totalPosts = await Post.countAll();
-    const totalPages = Math.ceil(totalPosts / limit);
+    const { posts, nextCursor, hasMore } = await Post.getCursorFeed({ limit });
     res.render("index", {
       title: "Home",
       posts,
-      currentPage: page,
-      totalPages,
-      baseUrl: "/",
+      nextCursor,
+      hasMore,
+      useCursorPagination: true,
+      feedEndpoint: "/posts/feed",
+      feedLimit: limit,
     });
   } catch (error) {
     console.error("Error loading home page:", error);

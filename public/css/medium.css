@@ -1244,6 +1244,7 @@ button.m-popover-item {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.75rem;
   margin-block-end: 0.65rem;
 }
@@ -1253,19 +1254,105 @@ button.m-popover-item {
   font-size: 0.96rem;
   line-height: 1.6;
   color: var(--m-ink);
+  max-inline-size: 72ch;
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 
+.m-response-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-block-start: 0.7rem;
+}
+
+.m-response-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: 0;
+  padding: 0.25rem 0.55rem;
+  margin: -0.25rem -0.25rem;
+  border-radius: 999px;
+  min-block-size: 28px;
+  color: var(--m-ink-muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.m-response-action-btn:hover {
+  color: var(--m-ink);
+  background-color: var(--m-bg-pill);
+}
+
+.m-response-action-btn[aria-expanded="true"] {
+  color: var(--m-green-text);
+  background-color: var(--m-bg-subtle);
+}
+
+.m-reply-composer {
+  margin-block-start: 0.9rem;
+  padding: 0.95rem 1rem;
+  background-color: var(--m-bg-subtle);
+  border: 1px solid var(--m-border);
+  border-radius: 10px;
+}
+
+.m-reply-composer[hidden] {
+  display: none !important;
+}
+
+.m-reply-textarea {
+  min-block-size: 72px;
+  padding: 0.6rem 0.75rem;
+}
+
+.m-replies-list {
+  list-style: none;
+  margin: 1rem 0 0 0;
+  padding: 0 0 0 1.15rem;
+  border-inline-start: 2px solid var(--m-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.m-replies-list[hidden] {
+  display: none !important;
+}
+
+.m-reply-item {
+  padding-block: 0.65rem 0.2rem;
+}
+
+.m-reply-item + .m-reply-item {
+  border-block-start: 1px solid var(--m-border);
+  padding-block-start: 0.9rem;
+}
+
 /* ==========================================================================
-   Single-Column Article Reading Experience (/posts/:id)
+   Balanced Editorial Article Reading Layout (/posts/:id)
+   Centered within .m-page-frame beside the preserved left sidebar.
    ========================================================================== */
 
 .m-story-container {
-  max-inline-size: var(--m-reading-width);
+  flex: 1 0 auto;
+  inline-size: 100%;
+  max-inline-size: 860px;
+  min-inline-size: 0;
   margin-inline: auto;
-  padding-inline: 1rem;
+  padding-inline: clamp(1rem, 3vw, 2rem);
   padding-block: 2.25rem 4rem;
+}
+
+.m-story-container > article {
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .m-story-title {
@@ -1276,12 +1363,14 @@ button.m-popover-item {
   letter-spacing: -0.015em;
   color: var(--m-ink);
   margin: 0 0 1.5rem 0;
+  overflow-wrap: break-word;
   text-wrap: balance;
 }
 
 .m-story-byline {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.85rem;
   margin-block-end: 1.5rem;
 }
@@ -1292,6 +1381,7 @@ button.m-popover-item {
   color: var(--m-ink);
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.65rem;
 }
 
@@ -1309,7 +1399,7 @@ button.m-popover-item {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   padding-block: 0.75rem;
   margin-block-end: 2rem;
   border-block: 1px solid var(--m-border);
@@ -1318,7 +1408,8 @@ button.m-popover-item {
 .m-engagement-group {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
 }
 
 .m-engage-btn {
@@ -1346,26 +1437,40 @@ button.m-popover-item {
 }
 
 .m-story-cover {
+  inline-size: 100%;
   margin: 0 0 2.25rem 0;
+  display: flex;
+  justify-content: center;
 }
 
 .m-story-cover img {
   display: block;
-  inline-size: 100%;
-  max-block-size: 480px;
-  object-fit: cover;
-  border-radius: 4px;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: clamp(260px, 55dvh, 480px);
+  object-fit: contain;
+  border-radius: 8px;
 }
 
 /* Long-form Editorial Body Prose (DM Sans Body + DM Serif Display Headings) */
 .m-prose {
+  inline-size: 100%;
+  min-inline-size: 0;
   font-family: var(--m-font-sans);
   font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.15rem);
   line-height: 1.72;
   color: var(--m-ink);
-  max-inline-size: 65ch;
   overflow-wrap: break-word;
   text-wrap: pretty;
+}
+
+.m-prose :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) {
+  max-inline-size: 72ch;
+}
+
+.m-prose p:has(> img, > a > img, > iframe, > video) {
+  max-inline-size: none;
 }
 
 .m-prose p {
@@ -1389,8 +1494,21 @@ button.m-popover-item {
   display: block;
   max-inline-size: 100%;
   block-size: auto;
-  margin: 2rem auto;
+  margin-block: 2rem;
+  margin-inline: auto;
   border-radius: 6px;
+}
+
+.m-prose iframe,
+.m-prose video {
+  display: block;
+  max-inline-size: 100%;
+}
+
+.m-prose table {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
 }
 
 .m-prose blockquote {
@@ -1411,6 +1529,7 @@ button.m-popover-item {
   font-family: var(--m-font-mono);
   font-size: 0.9rem;
   line-height: 1.55;
+  max-inline-size: 100%;
   overflow-x: auto;
   margin: 1.5rem 0;
 }
@@ -1763,6 +1882,180 @@ dialog.m-dialog::backdrop {
   background-color: var(--m-green-hover);
   border-color: var(--m-green-hover);
   color: #ffffff;
+}
+
+/* Deferred Below-the-Fold Feed Rows & Cursor Pagination Sentinel */
+.m-article-row-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 210px;
+}
+
+.m-feed-sentinel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-block-size: 3.5rem;
+  padding-block: 1.75rem 0.5rem;
+  text-align: center;
+}
+
+.m-feed-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--m-ink-muted);
+  font-size: 0.9rem;
+}
+
+.m-feed-loader[hidden],
+.m-feed-error[hidden],
+.m-feed-end[hidden],
+[data-feed-load-more][hidden] {
+  display: none !important;
+}
+
+@property --arc-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --arc-end {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --progress-dash-animation {
+  syntax: "*";
+  inherits: false;
+  initial-value: , progress-dash 3s ease-in-out infinite;
+}
+
+progress.m-feed-spinner:indeterminate::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.m-feed-spinner:indeterminate::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+
+progress.m-feed-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.m-feed-spinner:indeterminate::slider-fill {
+  display: none;
+  background: none;
+}
+
+progress.m-feed-spinner:indeterminate {
+  --_from: calc(90deg + var(--arc-start, 0deg));
+  --_to: calc(90deg + var(--arc-end, 158deg));
+  --size: 22px;
+  --thickness: 2.5px;
+  --spinner-color: var(--m-green);
+  --track-color: var(--m-border);
+  --spinner-duration: 1.4s;
+  --_used-spinner-duration: var(--spinner-duration);
+
+  position: relative;
+  display: inline-block;
+  inline-size: var(--size);
+  block-size: var(--size);
+  border-radius: 50%;
+  appearance: none;
+  background: conic-gradient(
+      from var(--_from),
+      var(--spinner-color) calc(var(--_to) - var(--_from)),
+      transparent 0
+    )
+    var(--track-color);
+  animation:
+    m-progress-spin var(--_used-spinner-duration) linear infinite
+    var(--progress-dash-animation, );
+}
+
+@supports (background-clip: border-area) {
+  progress.m-feed-spinner:indeterminate {
+    background-clip: border-area;
+    border: var(--thickness) solid transparent;
+    background-origin: border-box;
+  }
+}
+
+@supports not (background-clip: border-area) {
+  progress.m-feed-spinner:indeterminate {
+    --clip-boundary: calc(100% - var(--thickness));
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent var(--clip-boundary),
+      black var(--clip-boundary)
+    );
+    border: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  progress.m-feed-spinner:indeterminate {
+    forced-color-adjust: none;
+    --spinner-color: CanvasText;
+    --track-color: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.m-feed-spinner:indeterminate {
+    --_used-spinner-duration: 6s;
+    --progress-dash-animation: ;
+    --arc-end: 158deg;
+  }
+}
+
+@keyframes m-progress-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes progress-dash {
+  from {
+    --arc-start: 0deg;
+    --arc-end: 3deg;
+  }
+  50% {
+    --arc-start: 100deg;
+    --arc-end: 358deg;
+  }
+  to {
+    --arc-start: 360deg;
+    --arc-end: 363deg;
+  }
+}
+
+.m-feed-error {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  background-color: var(--m-danger-soft);
+  border: 1px solid var(--m-danger-border);
+  color: var(--m-danger);
+  font-size: 0.86rem;
+}
+
+.m-feed-end {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--m-ink-muted);
 }
 
 /* Site Footer */

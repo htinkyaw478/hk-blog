@@ -103,9 +103,23 @@
                       <span><%= calcReadTime(post.content) %> min read</span>
                       <%- include('../partials/post_stats', { post }) %>
                     </div>
-                    <div class="m-meta-actions">
-                      <a href="/posts/edit/<%= post.id %>" class="m-icon-action">Edit</a>
-                    </div>
+                    <% if (locals.isLoggedIn && (locals.isAdmin || Number(locals.userId) === Number(post.user_id))) { %>
+                      <div class="m-meta-actions">
+                        <a href="/posts/edit/<%= post.id %>" class="m-icon-action" aria-label="Edit <%= post.title %>">Edit</a>
+                        <form action="/posts/delete/<%= post.id %>" method="POST" style="display: inline;">
+                          <button
+                            type="submit"
+                            class="m-icon-action m-icon-action-danger"
+                            data-confirm-delete
+                            data-confirm-title="Delete story?"
+                            data-confirm-message="This will permanently delete &ldquo;<%= post.title %>&rdquo;."
+                            aria-label="Delete <%= post.title %>"
+                          >
+                            Delete
+                          </button>
+                        </form>
+                      </div>
+                    <% } %>
                   </div>
                 </div>
                 <% if (post.photo) { %>

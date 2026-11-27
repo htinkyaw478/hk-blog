@@ -5,10 +5,16 @@ const Category = require("../models/category.model");
 const Tag = require("../models/tag.model");
 const Like = require("../models/like.model");
 const Comment = require("../models/comment.model");
+const Save = require("../models/save.model");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
+const {
+  getExcerpt,
+  calcReadTime,
+  formatMediumDate,
+} = require("../helpers/functions");
 
 const storage = multer.diskStorage({
   destination: "./public/uploads/",
@@ -144,7 +150,7 @@ exports.showEditForm = async (req, res) => {
     }
 
     // Permission check: only author or admin can edit
-    const isOwner = post.user_id === req.session.userId;
+    const isOwner = Number(post.user_id) === Number(req.session.userId);
     const isAdmin = req.session.role === "admin";
     if (!isOwner && !isAdmin) {
       return res.status(403).send("Forbidden: You do not have permission to edit this post.");
@@ -185,7 +191,7 @@ exports.update = async (req, res) => {
       }
 
       // Permission check: only author or admin can update
-      const isOwner = existing.user_id === req.session.userId;
+      const isOwner = Number(existing.user_id) === Number(req.session.userId);
       const isAdmin = req.session.role === "admin";
       if (!isOwner && !isAdmin) {
         return res.status(403).send("Forbidden: You do not have permission to update this post.");
@@ -198,10 +204,11 @@ exports.update = async (req, res) => {
         await Tag.setPostTags(req.params.id, tags);
       }
 
-      // If updated by admin from admin panel or regular from posts list
+      // Redirect admin edits from admin panel back to /admin; regular edits back to user profile
+      const profileUrl = req.session.userId ? `/users/profile/${req.session.userId}` : "/";
       const redirectUrl = req.session.role === "admin" && req.headers.referer?.includes("/admin")
         ? "/admin"
-        : "/posts";
+        : profileUrl;
       res.redirect(redirectUrl);
     } catch (error) {
       console.error("Error updating post:", error);
@@ -219,17 +226,96 @@ exports.delete = async (req, res) => {
     }
 
     // Permission check: only author or admin can delete
-    const isOwner = existing.user_id === req.session.userId;
+    const isOwner = Number(existing.user_id) === Number(req.session.userId);
     const isAdmin = req.session.role === "admin";
     if (!isOwner && !isAdmin) {
       return res.status(403).send("Forbidden: You do not have permission to delete this post.");
     }
 
     await Post.delete(req.params.id);
-    res.redirect("/posts");
+    const profileUrl = req.session.userId ? `/users/profile/${req.session.userId}` : "/";
+    res.redirect(profileUrl);
   } catch (error) {
     console.error("Error deleting post:", error);
     res.status(500).send("Server Error");
+  }
+};
+
+// Cursor-paginated JSON feed for home page infinite scroll
+exports.feed = async (req, res) => {
+  try {
+    const rawCursor = req.query.cursor;
+    let cursor = null;
+    if (rawCursor !== undefined && String(rawCursor).trim() !== "") {
+      const trimmed = String(rawCursor).trim();
+      if (!/^\d+$/.test(trimmed) || Number(trimmed) <= 0) {
+        return res.status(400).json({ error: "Invalid cursor parameter." });
+      }
+      cursor = Number(trimmed);
+    }
+
+    const rawLimit = req.query.limit;
+    let limit = 6;
+    if (rawLimit !== undefined && String(rawLimit).trim() !== "") {
+      const trimmedLimit = String(rawLimit).trim();
+      if (!/^\d+$/.test(trimmedLimit)) {
+        return res.status(400).json({ error: "Invalid limit parameter." });
+      }
+      const parsedLimit = Number(trimmedLimit);
+      if (!Number.isInteger(parsedLimit) || parsedLimit < 1) {
+        return res.status(400).json({ error: "Invalid limit parameter." });
+      }
+      limit = Math.min(parsedLimit, 24);
+    }
+
+    const readerKey = getExistingReaderKey(req);
+    const [{ posts, nextCursor, hasMore }, likedPostIds] = await Promise.all([
+      Post.getCursorFeed({ cursor, limit }),
+      Like.getLikedPostIdsByReader(readerKey),
+    ]);
+
+    const serializedPosts = (posts || []).map((post) => {
+      const primaryTag =
+        post.tags && post.tags.length > 0
+          ? {
+              id: post.tags[0].id || post.tags[0].tag_id,
+              name: post.tags[0].name || post.tags[0].tag_name,
+            }
+          : null;
+
+      const rawDate = post.create_time || post.created_at || "";
+      const isoDate =
+        rawDate instanceof Date ? rawDate.toISOString() : String(rawDate);
+
+      return {
+        id: post.id,
+        title: post.title,
+        excerpt: getExcerpt(post.content, 160),
+        photo: post.photo || null,
+        author: post.author || `Member #${post.user_id}`,
+        author_initial: (post.author || "U").charAt(0).toUpperCase(),
+        author_avatar: post.author_avatar || null,
+        user_id: post.user_id,
+        category_id: post.category_id || null,
+        category_name: post.category_name || null,
+        primary_tag: primaryTag,
+        read_time: calcReadTime(post.content),
+        formatted_date: formatMediumDate(rawDate),
+        iso_date: isoDate,
+        like_count: Number(post.like_count) || 0,
+        comment_count: Number(post.comment_count) || 0,
+        has_liked: likedPostIds.has(Number(post.id)),
+      };
+    });
+
+    return res.status(200).json({
+      posts: serializedPosts,
+      nextCursor,
+      hasMore,
+    });
+  } catch (error) {
+    console.error("Error fetching cursor feed:", error);
+    return res.status(500).json({ error: "Unable to load more stories right now." });
   }
 };
 
@@ -355,23 +441,84 @@ exports.details = async (req, res) => {
     if (!post) return res.status(404).send("Post not found");
 
     const readerKey = getExistingReaderKey(req);
-    const [comments, likeCount, hasLiked] = await Promise.all([
-      Comment.getByPostId(post.id),
+    const loggedInUserId =
+      req.session && req.session.isLoggedIn && req.session.userId
+        ? Number(req.session.userId)
+        : null;
+    const [{ threads, totalCount }, likeCount, hasLiked, hasSaved] = await Promise.all([
+      Comment.getThreadsByPostId(post.id, readerKey),
       Like.countByPostId(post.id),
       Like.hasReaderLiked(post.id, readerKey),
+      Save.hasUserSaved(post.id, loggedInUserId),
     ]);
+
+    const isPostOwner = Boolean(
+      loggedInUserId && Number(loggedInUserId) === Number(post.user_id)
+    );
 
     res.render("posts/details", {
       post,
       title: post.title,
-      comments: comments || [],
+      comments: threads || [],
+      commentCount: totalCount || 0,
+      isPostOwner,
       likeCount: likeCount || 0,
       hasLiked: Boolean(hasLiked),
+      hasSaved: Boolean(hasSaved),
       readerKey,
     });
   } catch (error) {
     console.error("Error fetching post details:", error);
     res.status(500).send("Server Error");
+  }
+};
+
+// Toggle or remove a saved (bookmarked) post for the logged-in user
+exports.toggleSave = async (req, res) => {
+  const wantsJson =
+    (req.headers.accept && req.headers.accept.includes("application/json")) ||
+    req.xhr;
+
+  if (!req.session || !req.session.isLoggedIn || !req.session.userId) {
+    if (wantsJson) {
+      return res.status(401).json({ error: "Please sign in to save stories.", redirect: "/users/login" });
+    }
+    return res.redirect("/users/login");
+  }
+
+  try {
+    const post = await Post.findById(req.params.id);
+    if (!post) {
+      if (wantsJson) return res.status(404).json({ error: "Story not found." });
+      return res.status(404).send("Post not found");
+    }
+
+    const userId = Number(req.session.userId);
+    const result =
+      req.body && req.body.action === "remove"
+        ? await Save.remove(post.id, userId)
+        : await Save.toggle(post.id, userId);
+
+    if (wantsJson) {
+      return res.status(200).json({ postId: post.id, saved: result.saved });
+    }
+    const referer = req.get("Referrer");
+    let backUrl = `/posts/${post.id}`;
+    if (referer) {
+      try {
+        const parsed = new URL(referer, `${req.protocol}://${req.get("host")}`);
+        if (parsed.host === req.get("host")) {
+          backUrl = parsed.pathname + parsed.search;
+        }
+      } catch (_e) {}
+    }
+    return res.redirect(backUrl);
+  } catch (error) {
+    console.error("Error updating saved post:", error);
+    if (wantsJson) {
+      return res.status(500).json({ error: "Unable to update saved list right now." });
+    }
+    return res.status(500).send("Server Error");
   }
 };
 
@@ -414,11 +561,18 @@ exports.toggleLike = async (req, res) => {
   }
 };
 
-// Add a reader comment (response) to a post
+// Add a signed-in user comment (response) to a post
 exports.createComment = async (req, res) => {
   const wantsJson =
     (req.headers.accept && req.headers.accept.includes("application/json")) ||
     req.xhr;
+
+  if (!req.session || !req.session.isLoggedIn || !req.session.userId) {
+    if (wantsJson) {
+      return res.status(401).json({ error: "Please sign in to post a response.", redirect: "/users/login" });
+    }
+    return res.redirect("/users/login");
+  }
 
   try {
     const post = await Post.findById(req.params.id);
@@ -442,13 +596,12 @@ exports.createComment = async (req, res) => {
       return res.status(400).send("Response is too long (max 2,000 characters).");
     }
 
-    const { userId, readerKey } = resolveReader(req);
-    const rawGuestName = typeof req.body.guest_name === "string" ? req.body.guest_name.trim() : "";
-    const guestName = userId ? null : rawGuestName || "Guest Reader";
+    const userId = Number(req.session.userId);
+    const readerKey = `user:${userId}`;
 
     const comment = await Comment.create(post.id, {
       userId,
-      guestName,
+      guestName: null,
       readerKey,
       content,
     });
@@ -459,7 +612,7 @@ exports.createComment = async (req, res) => {
         comment,
         commentCount,
         canDelete: true,
-        isPostAuthor: Boolean(userId && userId === post.user_id),
+        isPostAuthor: Number(userId) === Number(post.user_id),
       });
     }
     return res.redirect(`/posts/${post.id}#responses`);
@@ -472,8 +625,81 @@ exports.createComment = async (req, res) => {
   }
 };
 
-// Delete a comment (allowed for comment owner, matching guest session, or admin)
-exports.deleteComment = async (req, res) => {
+// Reply to an existing comment (signed-in users only; 1-level nested thread)
+exports.replyComment = async (req, res) => {
+  const wantsJson =
+    (req.headers.accept && req.headers.accept.includes("application/json")) ||
+    req.xhr;
+
+  if (!req.session || !req.session.isLoggedIn || !req.session.userId) {
+    if (wantsJson) {
+      return res.status(401).json({ error: "Please sign in to post a reply.", redirect: "/users/login" });
+    }
+    return res.redirect("/users/login");
+  }
+
+  try {
+    const targetComment = await Comment.findById(req.params.commentId);
+    if (!targetComment) {
+      if (wantsJson) return res.status(404).json({ error: "Response not found." });
+      return res.status(404).send("Comment not found");
+    }
+
+    const post = await Post.findById(targetComment.post_id);
+    if (!post) {
+      if (wantsJson) return res.status(404).json({ error: "Story not found." });
+      return res.status(404).send("Post not found");
+    }
+
+    const content = typeof req.body.content === "string" ? req.body.content.trim() : "";
+    if (!content) {
+      if (wantsJson) {
+        return res.status(400).json({ error: "Please write a reply before posting." });
+      }
+      return res.redirect(`/posts/${post.id}#comment-${targetComment.parent_id || targetComment.id}`);
+    }
+
+    if (content.length > 2000) {
+      if (wantsJson) {
+        return res.status(400).json({ error: "Reply must be 2,000 characters or fewer." });
+      }
+      return res.status(400).send("Reply is too long (max 2,000 characters).");
+    }
+
+    const rootParentId = Number(targetComment.parent_id || targetComment.id);
+    const userId = Number(req.session.userId);
+    const readerKey = `user:${userId}`;
+
+    const reply = await Comment.create(post.id, {
+      userId,
+      guestName: null,
+      readerKey,
+      content,
+      parentId: rootParentId,
+    });
+    const commentCount = await Comment.countByPostId(post.id);
+
+    if (wantsJson) {
+      return res.status(201).json({
+        reply,
+        parentId: rootParentId,
+        commentCount,
+        canDelete: true,
+        isPostAuthor: Number(userId) === Number(post.user_id),
+      });
+    }
+    return res.redirect(`/posts/${post.id}#comment-${rootParentId}`);
+  } catch (error) {
+    console.error("Error replying to comment:", error);
+    if (wantsJson) {
+      return res.status(500).json({ error: "Unable to post reply right now." });
+    }
+    return res.status(500).send("Server Error");
+  }
+};
+
+// Toggle heart reaction on a comment or reply (post author, logged-in, or guest reader)
+exports.toggleCommentLike = async (req, res) => {
   const wantsJson =
     (req.headers.accept && req.headers.accept.includes("application/json")) ||
     req.xhr;
@@ -485,14 +711,56 @@ exports.deleteComment = async (req, res) => {
       return res.status(404).send("Comment not found");
     }
 
-    const readerKey = getExistingReaderKey(req);
-    const isAdmin = req.session && req.session.role === "admin";
-    const isOwnerByUser = Boolean(
-      req.session && req.session.isLoggedIn && comment.user_id && comment.user_id === req.session.userId
-    );
-    const isOwnerByReader = Boolean(readerKey && comment.reader_key && comment.reader_key === readerKey);
+    const { userId, readerKey } = resolveReader(req);
+    const result = await Comment.toggleLike(comment.id, readerKey, userId);
 
-    if (!isAdmin && !isOwnerByUser && !isOwnerByReader) {
+    if (wantsJson) {
+      return res.status(200).json({
+        commentId: comment.id,
+        liked: result.liked,
+        likeCount: result.likeCount,
+      });
+    }
+    return res.redirect(`/posts/${comment.post_id}#comment-${comment.id}`);
+  } catch (error) {
+    console.error("Error toggling comment reaction:", error);
+    if (wantsJson) {
+      return res.status(500).json({ error: "Unable to update reaction right now." });
+    }
+    return res.status(500).send("Server Error");
+  }
+};
+
+// Delete a comment or reply (allowed for signed-in post owner, comment owner, or admin)
+exports.deleteComment = async (req, res) => {
+  const wantsJson =
+    (req.headers.accept && req.headers.accept.includes("application/json")) ||
+    req.xhr;
+
+  if (!req.session || !req.session.isLoggedIn || !req.session.userId) {
+    if (wantsJson) {
+      return res.status(401).json({ error: "Please sign in to delete responses.", redirect: "/users/login" });
+    }
+    return res.redirect("/users/login");
+  }
+
+  try {
+    const comment = await Comment.findById(req.params.commentId);
+    if (!comment) {
+      if (wantsJson) return res.status(404).json({ error: "Response not found." });
+      return res.status(404).send("Comment not found");
+    }
+
+    const post = await Post.findById(comment.post_id);
+    const isAdmin = req.session.role === "admin";
+    const isPostOwner = Boolean(
+      post && Number(post.user_id) === Number(req.session.userId)
+    );
+    const isOwnerByUser = Boolean(
+      comment.user_id && Number(comment.user_id) === Number(req.session.userId)
+    );
+
+    if (!isAdmin && !isPostOwner && !isOwnerByUser) {
       if (wantsJson) {
         return res.status(403).json({ error: "You do not have permission to delete this response." });
       }
@@ -506,6 +774,7 @@ exports.deleteComment = async (req, res) => {
       return res.status(200).json({
         deleted: true,
         commentId: comment.id,
+        parentId: comment.parent_id ? Number(comment.parent_id) : null,
         commentCount,
       });
     }

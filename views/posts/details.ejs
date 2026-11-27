@@ -51,21 +51,24 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
-          <span id="story-comment-count-top"><%= typeof comments !== 'undefined' ? comments.length : 0 %></span>
+          <span id="story-comment-count-top"><%= typeof commentCount !== 'undefined' ? commentCount : (typeof comments !== 'undefined' ? comments.length : 0) %></span>
         </a>
 
-        <button
-          type="button"
-          id="story-bookmark-btn"
-          class="m-engage-btn"
-          data-post-id="<%= post.id %>"
-          aria-pressed="false"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span data-bookmark-label>Save</span>
-        </button>
+        <form action="/posts/<%= post.id %>/save" method="POST" class="d-inline" data-save-form data-post-id="<%= post.id %>">
+          <button
+            type="submit"
+            id="story-bookmark-btn"
+            class="m-engage-btn"
+            data-post-id="<%= post.id %>"
+            aria-pressed="<%= (typeof hasSaved !== 'undefined' && hasSaved) ? 'true' : 'false' %>"
+            title="<%= (typeof hasSaved !== 'undefined' && hasSaved) ? 'Remove from your library' : 'Save to your library' %>"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="<%= (typeof hasSaved !== 'undefined' && hasSaved) ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span data-bookmark-label><%= (typeof hasSaved !== 'undefined' && hasSaved) ? 'Saved' : 'Save' %></span>
+          </button>
+        </form>
 
         <button
           type="button"
@@ -81,23 +84,6 @@
           <span>Share</span>
         </button>
       </div>
-
-      <% if (locals.isLoggedIn && (locals.isAdmin || locals.userId === post.user_id)) { %>
-        <div class="m-meta-actions">
-          <a href="/posts/edit/<%= post.id %>" class="m-icon-action">Edit story</a>
-          <form action="/posts/delete/<%= post.id %>" method="POST" style="display: inline;">
-            <button
-              type="submit"
-              class="m-icon-action m-icon-action-danger"
-              data-confirm-delete
-              data-confirm-title="Delete this story?"
-              data-confirm-message="This will permanently delete &ldquo;<%= post.title %>&rdquo;."
-            >
-              Delete
-            </button>
-          </form>
-        </div>
-      <% } %>
     </div>
 
     <!-- Cover Photo (LCP candidate) -->
@@ -141,79 +127,95 @@
       </div>
     </section>
 
-    <!-- Reader Responses (Comments) Section -->
+    <!-- Reader Responses (Comments, Replies & Reactions) Section -->
     <section id="responses" class="m-responses-section" aria-labelledby="responses-heading">
+      <%
+        const totalResponsesCount =
+          typeof commentCount !== 'undefined'
+            ? commentCount
+            : (typeof comments !== 'undefined' ? comments.length : 0);
+        const viewerIsPostOwner = Boolean(
+          (typeof isPostOwner !== 'undefined' && isPostOwner) ||
+          (locals.isLoggedIn && Number(locals.userId) === Number(post.user_id))
+        );
+      %>
       <h2 id="responses-heading" class="m-responses-title">
-        Responses (<span id="story-comment-count"><%= typeof comments !== 'undefined' ? comments.length : 0 %></span>)
+        Responses (<span id="story-comment-count"><%= totalResponsesCount %></span>)
       </h2>
 
-      <!-- Comment Composer -->
-      <div class="m-response-composer">
-        <div class="m-response-composer-header">
-          <%- include('../partials/avatar', { name: (locals.isLoggedIn && locals.userName) ? locals.userName : 'R', avatar: locals.isLoggedIn ? locals.userAvatar : null }) %>
-          <span class="small fw-semibold">
-            <%= (locals.isLoggedIn && locals.userName) ? locals.userName : 'Reading as a guest' %>
-          </span>
-        </div>
+      <!-- Comment Composer (Signed-in Users Only) -->
+      <% if (locals.isLoggedIn) { %>
+        <div class="m-response-composer">
+          <div class="m-response-composer-header">
+            <%- include('../partials/avatar', { name: locals.userName || 'R', avatar: locals.userAvatar || null }) %>
+            <span class="small fw-semibold"><%= locals.userName || 'Member' %></span>
+          </div>
 
-        <div id="comment-form-error" class="m-alert-error" role="alert" hidden></div>
+          <div id="comment-form-error" class="m-alert-error" role="alert" hidden></div>
 
-        <form action="/posts/<%= post.id %>/comments" method="POST" data-comment-form data-post-author-id="<%= post.user_id %>">
-          <% if (!locals.isLoggedIn) { %>
-            <div class="m-field mb-3">
-              <label for="guest-name" class="m-label">Your name <span class="text-muted fw-normal">(optional)</span></label>
-              <input
-                id="guest-name"
-                type="text"
-                name="guest_name"
-                class="m-input"
-                maxlength="80"
-                autocomplete="name"
-                placeholder="Guest Reader"
-              />
+          <form action="/posts/<%= post.id %>/comments" method="POST" data-comment-form data-post-author-id="<%= post.user_id %>">
+            <div class="m-field mb-2">
+              <label for="comment-content" class="visually-hidden">Write a response</label>
+              <textarea
+                id="comment-content"
+                name="content"
+                class="m-textarea"
+                rows="3"
+                maxlength="2000"
+                placeholder="What are your thoughts?"
+                required
+              ></textarea>
             </div>
-          <% } %>
 
-          <div class="m-field mb-2">
-            <label for="comment-content" class="visually-hidden">Write a response</label>
-            <textarea
-              id="comment-content"
-              name="content"
-              class="m-textarea"
-              rows="3"
-              maxlength="2000"
-              placeholder="What are your thoughts?"
-              required
-            ></textarea>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
+              <span class="m-hint">Share a constructive response (up to 2,000 characters).</span>
+              <button type="submit" class="m-btn m-btn-primary m-btn-sm" id="comment-submit-btn">
+                Respond
+              </button>
+            </div>
+          </form>
+        </div>
+      <% } else { %>
+        <div class="m-response-composer d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div>
+            <p class="fw-semibold mb-1">Sign in to join the conversation</p>
+            <p class="m-hint mb-0">Only signed-in members can leave responses or replies.</p>
           </div>
-
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
-            <span class="m-hint">Share a constructive response (up to 2,000 characters).</span>
-            <button type="submit" class="m-btn m-btn-primary m-btn-sm" id="comment-submit-btn">
-              Respond
-            </button>
+          <div class="d-flex align-items-center gap-2">
+            <a href="/users/login" class="m-btn m-btn-primary m-btn-sm">Sign in</a>
+            <a href="/users/register" class="m-btn m-btn-outline m-btn-sm">Get started</a>
           </div>
-        </form>
-      </div>
+        </div>
+      <% } %>
 
       <!-- Responses List -->
-      <ul id="responses-list" class="m-responses-list">
+      <ul
+        id="responses-list"
+        class="m-responses-list"
+        data-is-logged-in="<%= locals.isLoggedIn ? 'true' : 'false' %>"
+        data-is-post-owner="<%= viewerIsPostOwner ? 'true' : 'false' %>"
+      >
         <% if (typeof comments !== 'undefined' && comments.length > 0) { %>
           <% comments.forEach(comment => { %>
             <%
-              const canDeleteComment =
-                locals.isAdmin ||
-                (locals.isLoggedIn && comment.user_id && comment.user_id === locals.userId) ||
-                (typeof readerKey !== 'undefined' && readerKey && comment.reader_key === readerKey);
+              const commentAuthorName = comment.author || 'Member';
+              const canDeleteComment = Boolean(
+                locals.isLoggedIn && (
+                  locals.isAdmin ||
+                  viewerIsPostOwner ||
+                  (comment.user_id && Number(comment.user_id) === Number(locals.userId))
+                )
+              );
+              const replies = Array.isArray(comment.replies) ? comment.replies : [];
             %>
-            <li class="m-response-item" data-comment-id="<%= comment.id %>">
+            <li class="m-response-item" id="comment-<%= comment.id %>" data-comment-id="<%= comment.id %>">
               <div class="m-response-header">
                 <div class="d-flex align-items-center gap-2">
                   <%- include('../partials/avatar', { name: comment.author || 'R', avatar: comment.author_avatar, style: 'inline-size: 32px; block-size: 32px; font-size: 0.78rem;' }) %>
                   <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                      <span class="fw-semibold small"><%= comment.author || 'Guest Reader' %></span>
-                      <% if (comment.user_id && comment.user_id === post.user_id) { %>
+                      <span class="fw-semibold small"><%= commentAuthorName %></span>
+                      <% if (comment.user_id && Number(comment.user_id) === Number(post.user_id)) { %>
                         <span class="m-pill" style="font-size: 0.7rem; padding: 0.15rem 0.5rem;">Author</span>
                       <% } %>
                     </div>
@@ -224,27 +226,223 @@
                 </div>
 
                 <% if (canDeleteComment) { %>
-                  <form action="/posts/comments/<%= comment.id %>/delete" method="POST" style="display: inline;">
+                  <form
+                    action="/posts/comments/<%= comment.id %>/delete"
+                    method="POST"
+                    style="display: inline;"
+                    data-comment-delete-form
+                    data-comment-id="<%= comment.id %>"
+                  >
                     <button
                       type="submit"
                       class="m-icon-action m-icon-action-danger"
                       data-confirm-delete
                       data-confirm-title="Delete response?"
-                      data-confirm-message="This will permanently remove your response."
-                      aria-label="Delete response by <%= comment.author || 'Reader' %>"
+                      data-confirm-message="This will permanently remove this response and any replies to it."
+                      aria-label="Delete response by <%= commentAuthorName %>"
                     >
                       Delete
                     </button>
                   </form>
                 <% } %>
               </div>
+
               <p class="m-response-body"><%= comment.content %></p>
+
+              <!-- Comment Reaction & Reply Controls -->
+              <div class="m-response-actions">
+                <form
+                  action="/posts/comments/<%= comment.id %>/like"
+                  method="POST"
+                  class="d-inline"
+                  data-comment-like-form
+                  data-comment-id="<%= comment.id %>"
+                >
+                  <button
+                    type="submit"
+                    class="m-meta-stat m-meta-stat-btn"
+                    aria-pressed="<%= comment.has_liked ? 'true' : 'false' %>"
+                    aria-label="Like response by <%= commentAuthorName %>"
+                    title="<%= comment.has_liked ? 'Remove like' : 'Like this response' %>"
+                  >
+                    <svg class="m-heart-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                    <span data-comment-like-count><%= comment.like_count || 0 %></span>
+                    <span class="visually-hidden">likes</span>
+                  </button>
+                </form>
+
+                <% if (locals.isLoggedIn) { %>
+                  <button
+                    type="button"
+                    class="m-response-action-btn"
+                    data-reply-toggle="<%= comment.id %>"
+                    data-reply-to="<%= commentAuthorName %>"
+                    aria-expanded="false"
+                    aria-controls="reply-composer-<%= comment.id %>"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="9 17 4 12 9 7"></polyline>
+                      <path d="M20 18v-2a4 4 0 0 0-4-4H4"></path>
+                    </svg>
+                    <span>Reply</span>
+                  </button>
+                <% } %>
+              </div>
+
+              <!-- Inline Reply Composer (Signed-in Users Only) -->
+              <% if (locals.isLoggedIn) { %>
+                <div id="reply-composer-<%= comment.id %>" class="m-reply-composer" hidden>
+                  <div id="reply-error-<%= comment.id %>" class="m-alert-error" role="alert" hidden></div>
+                  <form
+                    action="/posts/comments/<%= comment.id %>/reply"
+                    method="POST"
+                    data-reply-form
+                    data-parent-id="<%= comment.id %>"
+                  >
+                    <div class="m-field mb-2">
+                      <label for="reply-content-<%= comment.id %>" class="visually-hidden">Reply to <%= commentAuthorName %></label>
+                      <textarea
+                        id="reply-content-<%= comment.id %>"
+                        name="content"
+                        class="m-textarea m-reply-textarea"
+                        rows="2"
+                        maxlength="2000"
+                        aria-describedby="reply-error-<%= comment.id %>"
+                        placeholder="Reply to <%= commentAuthorName %>…"
+                        required
+                      ></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end align-items-center gap-2">
+                      <button
+                        type="button"
+                        class="m-btn m-btn-subtle m-btn-sm"
+                        data-reply-cancel="<%= comment.id %>"
+                      >
+                        Cancel
+                      </button>
+                      <button type="submit" class="m-btn m-btn-primary m-btn-sm" data-reply-submit>
+                        Reply
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              <% } %>
+
+              <!-- Nested Replies -->
+              <ul
+                class="m-replies-list"
+                data-replies-list="<%= comment.id %>"
+                <% if (replies.length === 0) { %>hidden<% } %>
+              >
+                <% replies.forEach(reply => { %>
+                  <%
+                    const replyAuthorName = reply.author || 'Member';
+                    const canDeleteReply = Boolean(
+                      locals.isLoggedIn && (
+                        locals.isAdmin ||
+                        viewerIsPostOwner ||
+                        (reply.user_id && Number(reply.user_id) === Number(locals.userId))
+                      )
+                    );
+                  %>
+                  <li
+                    class="m-reply-item"
+                    id="comment-<%= reply.id %>"
+                    data-comment-id="<%= reply.id %>"
+                    data-parent-id="<%= comment.id %>"
+                  >
+                    <div class="m-response-header">
+                      <div class="d-flex align-items-center gap-2">
+                        <%- include('../partials/avatar', { name: reply.author || 'R', avatar: reply.author_avatar, style: 'inline-size: 26px; block-size: 26px; font-size: 0.7rem;' }) %>
+                        <div>
+                          <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-semibold small"><%= replyAuthorName %></span>
+                            <% if (reply.user_id && Number(reply.user_id) === Number(post.user_id)) { %>
+                              <span class="m-pill" style="font-size: 0.68rem; padding: 0.12rem 0.45rem;">Author</span>
+                            <% } %>
+                          </div>
+                          <time class="m-hint d-block" datetime="<%= reply.create_time || '' %>">
+                            <%= formatMediumDate(reply.create_time) %>
+                          </time>
+                        </div>
+                      </div>
+
+                      <% if (canDeleteReply) { %>
+                        <form
+                          action="/posts/comments/<%= reply.id %>/delete"
+                          method="POST"
+                          style="display: inline;"
+                          data-comment-delete-form
+                          data-comment-id="<%= reply.id %>"
+                        >
+                          <button
+                            type="submit"
+                            class="m-icon-action m-icon-action-danger"
+                            data-confirm-delete
+                            data-confirm-title="Delete reply?"
+                            data-confirm-message="This will permanently remove this reply."
+                            aria-label="Delete reply by <%= replyAuthorName %>"
+                          >
+                            Delete
+                          </button>
+                        </form>
+                      <% } %>
+                    </div>
+
+                    <p class="m-response-body"><%= reply.content %></p>
+
+                    <div class="m-response-actions">
+                      <form
+                        action="/posts/comments/<%= reply.id %>/like"
+                        method="POST"
+                        class="d-inline"
+                        data-comment-like-form
+                        data-comment-id="<%= reply.id %>"
+                      >
+                        <button
+                          type="submit"
+                          class="m-meta-stat m-meta-stat-btn"
+                          aria-pressed="<%= reply.has_liked ? 'true' : 'false' %>"
+                          aria-label="Like reply by <%= replyAuthorName %>"
+                          title="<%= reply.has_liked ? 'Remove like' : 'Like this reply' %>"
+                        >
+                          <svg class="m-heart-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                          </svg>
+                          <span data-comment-like-count><%= reply.like_count || 0 %></span>
+                          <span class="visually-hidden">likes</span>
+                        </button>
+                      </form>
+
+                      <% if (locals.isLoggedIn) { %>
+                        <button
+                          type="button"
+                          class="m-response-action-btn"
+                          data-reply-toggle="<%= comment.id %>"
+                          data-reply-to="<%= replyAuthorName %>"
+                          aria-expanded="false"
+                          aria-controls="reply-composer-<%= comment.id %>"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="9 17 4 12 9 7"></polyline>
+                            <path d="M20 18v-2a4 4 0 0 0-4-4H4"></path>
+                          </svg>
+                          <span>Reply</span>
+                        </button>
+                      <% } %>
+                    </div>
+                  </li>
+                <% }) %>
+              </ul>
             </li>
           <% }) %>
         <% } %>
       </ul>
 
-      <p id="responses-empty" class="text-muted text-center py-4 <%= (typeof comments !== 'undefined' && comments.length > 0) ? 'd-none' : '' %>">
+      <p id="responses-empty" class="text-muted text-center py-4 <%= totalResponsesCount > 0 ? 'd-none' : '' %>">
         No responses yet. Be the first reader to share your thoughts!
       </p>
     </section>

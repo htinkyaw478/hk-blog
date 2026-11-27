@@ -86,9 +86,9 @@
 
       <!-- Stories List -->
       <% if (posts && posts.length > 0) { %>
-        <div class="m-article-list">
+        <div class="m-article-list"<% if (typeof useCursorPagination !== 'undefined' && useCursorPagination) { %> id="home-feed-list"<% } %>>
           <% posts.forEach((post, idx) => { %>
-            <article class="m-article-row">
+            <article class="m-article-row" data-post-id="<%= post.id %>">
               <!-- Author Meta Header -->
               <div class="m-article-author-line">
                 <%- include('partials/avatar', { name: post.author || 'U', avatar: post.author_avatar }) %>
@@ -123,26 +123,6 @@
                       <span><%= calcReadTime(post.content) %> min read</span>
                       <%- include('partials/post_stats', { post }) %>
                     </div>
-
-                    <% if (locals.isLoggedIn && (locals.isAdmin || locals.userId === post.user_id)) { %>
-                      <div class="m-meta-actions">
-                        <a href="/posts/edit/<%= post.id %>" class="m-icon-action" aria-label="Edit <%= post.title %>">
-                          Edit
-                        </a>
-                        <form action="/posts/delete/<%= post.id %>" method="POST" style="display: inline;">
-                          <button
-                            type="submit"
-                            class="m-icon-action m-icon-action-danger"
-                            data-confirm-delete
-                            data-confirm-title="Delete story?"
-                            data-confirm-message="This will permanently remove &ldquo;<%= post.title %>&rdquo;."
-                            aria-label="Delete <%= post.title %>"
-                          >
-                            Delete
-                          </button>
-                        </form>
-                      </div>
-                    <% } %>
                   </div>
                 </div>
 
@@ -163,8 +143,39 @@
           <% }) %>
         </div>
 
-        <!-- Pagination -->
-        <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
+        <% if (typeof useCursorPagination !== 'undefined' && useCursorPagination) { %>
+          <!-- Cursor Pagination Sentinel (Intersection Observer) -->
+          <div
+            id="feed-sentinel"
+            class="m-feed-sentinel"
+            data-cursor-feed
+            data-endpoint="<%= typeof feedEndpoint !== 'undefined' && feedEndpoint ? feedEndpoint : '/posts/feed' %>"
+            data-next-cursor="<%= typeof nextCursor !== 'undefined' && nextCursor ? nextCursor : '' %>"
+            data-has-more="<%= typeof hasMore !== 'undefined' && hasMore ? 'true' : 'false' %>"
+            data-limit="<%= typeof feedLimit !== 'undefined' && feedLimit ? feedLimit : 6 %>"
+          >
+            <div class="m-feed-loader" data-feed-loader hidden>
+              <progress class="m-feed-spinner" aria-label="Loading more stories"></progress>
+              <span>Loading more stories…</span>
+            </div>
+
+            <div class="m-feed-error" data-feed-error role="alert" hidden>
+              <span data-feed-error-text>Couldn’t load more stories.</span>
+              <button type="button" class="m-btn m-btn-subtle m-btn-sm" data-feed-retry>
+                Try again
+              </button>
+            </div>
+
+            <button type="button" class="m-btn m-btn-subtle m-btn-sm" data-feed-load-more hidden>
+              Load more stories
+            </button>
+
+            <p class="m-feed-end" data-feed-end <% if (typeof hasMore !== 'undefined' && hasMore) { %>hidden<% } %>>
+              You’re all caught up.
+            </p>
+          </div>
+        <% } else if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
+          <!-- Pagination -->
           <nav aria-label="Pagination">
             <ul class="m-pagination">
               <% for (let i = 1; i <= totalPages; i++) { %>

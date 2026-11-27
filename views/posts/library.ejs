@@ -12,7 +12,7 @@
   <div id="library-saved-list" class="m-article-list">
     <% if (posts && posts.length > 0) { %>
       <% posts.forEach(post => { %>
-        <article class="m-article-row d-none" data-library-post-id="<%= post.id %>">
+        <article class="m-article-row" data-library-post-id="<%= post.id %>">
           <div class="m-article-author-line">
             <%- include('../partials/avatar', { name: post.author || 'U', avatar: post.author_avatar }) %>
             <span class="fw-medium"><%= post.author || 'Member #' + post.user_id %></span>
@@ -31,7 +31,10 @@
                   <%- include('../partials/post_stats', { post }) %>
                 </div>
                 <div class="m-meta-actions">
-                  <button type="button" class="m-icon-action" data-library-unsave="<%= post.id %>">Remove from list</button>
+                  <form action="/posts/<%= post.id %>/save" method="POST" class="d-inline" data-library-unsave-form data-post-id="<%= post.id %>">
+                    <input type="hidden" name="action" value="remove" />
+                    <button type="submit" class="m-icon-action">Remove from list</button>
+                  </form>
                 </div>
               </div>
             </div>
@@ -46,42 +49,11 @@
     <% } %>
   </div>
 
-  <div id="library-empty" class="text-center py-5">
+  <div id="library-empty" class="text-center py-5 <%= (posts && posts.length > 0) ? 'd-none' : '' %>">
     <h2 class="h4 fw-bold mb-2">Your reading list is empty</h2>
     <p class="text-muted mb-4">Click <strong>Save</strong> on any story to keep it in your library for later.</p>
     <a href="/" class="m-btn m-btn-primary">Discover stories</a>
   </div>
 </main>
-
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const items = document.querySelectorAll('[data-library-post-id]');
-    const emptyEl = document.getElementById('library-empty');
-    let visibleCount = 0;
-
-    items.forEach((item) => {
-      const id = item.getAttribute('data-library-post-id');
-      if (localStorage.getItem('m_saved_' + id) === '1') {
-        item.classList.remove('d-none');
-        visibleCount++;
-      }
-    });
-
-    if (emptyEl) {
-      emptyEl.classList.toggle('d-none', visibleCount > 0);
-    }
-
-    document.querySelectorAll('[data-library-unsave]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-library-unsave');
-        localStorage.setItem('m_saved_' + id, '0');
-        const row = btn.closest('[data-library-post-id]');
-        if (row) row.remove();
-        visibleCount = Math.max(0, visibleCount - 1);
-        if (emptyEl) emptyEl.classList.toggle('d-none', visibleCount > 0);
-      });
-    });
-  });
-</script>
 
 <%- include('../partials/footer') %>
